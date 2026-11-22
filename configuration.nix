@@ -301,6 +301,7 @@ in
     zlib
     alsa-lib
     mesa
+    libGL
     unixodbc
     icu
     openssl
@@ -432,6 +433,7 @@ in
     mongosh
     mongodb-tools
     mongodb-compass
+    unityhub
 
     # ---- Desktop ----
     quickshell
