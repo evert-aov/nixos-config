@@ -241,7 +241,7 @@ Item {
         ListElement { title: "Volume Mixer"; target: "volume"; icon: "󰕾"; desc: "Pipewire integration for I/O \nvolume and stream routing."; preview: "previews/preview_volume.png" }
         ListElement { title: "Wallpaper Picker"; target: "wallpaper"; icon: ""; desc: "Live awww backend rendering \nwith Matugen color generation."; preview: "previews/preview_wallpaper.png" }
         ListElement { title: "Ventanas abiertas"; target: "windows"; icon: "󰖯"; desc: "Super+Tab: vistas previas de todas\nlas ventanas y escritorios."; preview: "" }
-        ListElement { title: "Monitors"; target: "monitors"; icon: "󰍹"; desc: "Quick display management."; preview: "previews/preview_monitors.png" }
+        ListElement { title: "Monitors"; target: "monitors"; icon: "󰍹"; desc: "Quick display management.\nSuper + P: mirror / extend."; preview: "previews/preview_monitors.png" }
     }
 
     Component.onCompleted: { 

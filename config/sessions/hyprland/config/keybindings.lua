@@ -34,6 +34,7 @@ hl.bind(var.mainMod .. " + F11", hl.dsp.window.fullscreen())
 hl.bind(var.mainMod .. " + Escape", hl.dsp.submap("passthru"))
 
 -- ───────── System & Hardware ─────────
+hl.bind(var.mainMod .. " + P", hl.dsp.exec_cmd("python3 ~/.config/hypr/scripts/display_mode.py"))
 hl.bind("Caps_Lock", hl.dsp.exec_cmd("sleep 0.1 && swayosd-client --caps-lock"), { locked = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("swayosd-client --brightness lower"), { locked = true })
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("swayosd-client --brightness raise"), { locked = true })

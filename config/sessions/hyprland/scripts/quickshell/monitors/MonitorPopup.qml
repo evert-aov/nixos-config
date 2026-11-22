@@ -56,6 +56,44 @@ Item {
     // STATE & MATH
     // -------------------------------------------------------------------------
     property int activeEditIndex: 0
+    readonly property bool selectedIsMirror: {
+        if (!monitorsModel.count) return false;
+        const target = monitorsModel.get(activeEditIndex).mirrorOf;
+        return target !== "none" && target !== "" && target !== "-1";
+    }
+    function scaleFits(w, h, scale) {
+        return Math.abs(w / scale - Math.round(w / scale)) < 0.000001
+            && Math.abs(h / scale - Math.round(h / scale)) < 0.000001;
+    }
+    function selectScale(scale) {
+        if (!monitorsModel.count || selectedIsMirror) return;
+        const monitor = monitorsModel.get(activeEditIndex);
+        if (!scaleFits(monitor.resW, monitor.resH, scale)) {
+            const choices = JSON.parse(monitor.availableModes).map(mode => {
+                const parsed = /^(\d+)x(\d+)@([\d.]+)/.exec(mode);
+                return parsed ? {w: Number(parsed[1]), h: Number(parsed[2]), rate: Number(parsed[3])} : null;
+            }).filter(mode => mode && scaleFits(mode.w, mode.h, scale));
+            choices.sort((a, b) => {
+                const cost = mode => Math.abs(mode.w - monitor.resW) + Math.abs(mode.h - monitor.resH)
+                    + Math.abs(mode.rate - Number(monitor.rate));
+                return cost(a) - cost(b);
+            });
+            if (!choices.length) {
+                Config.monitorApplyMessage = monitor.name + ": no advertised resolution supports " + Math.round(scale * 100) + "%. Keep 100% or choose another resolution.";
+                return;
+            }
+            const choice = choices[0];
+            monitorsModel.setProperty(activeEditIndex, "resW", choice.w);
+            monitorsModel.setProperty(activeEditIndex, "resH", choice.h);
+            monitorsModel.setProperty(activeEditIndex, "rate", String(choice.rate));
+            Config.monitorApplyMessage = monitor.name + ": preview changed to " + choice.w + "×" + choice.h
+                + " for " + Math.round(scale * 100) + "%. Press Apply to confirm.";
+        } else {
+            Config.monitorApplyMessage = monitor.name + ": " + Math.round(scale * 100) + "% selected. Press Apply.";
+        }
+        monitorsModel.setProperty(activeEditIndex, "sysScale", scale);
+        delayedLayoutUpdate.restart();
+    }
     property int activeFocusIndex: 0 // 0: Res, 1: Clock, 2: Frame, 3: Apply
     property real uiScale: 0.10 
     
@@ -318,12 +356,12 @@ Item {
     // -------------------------------------------------------------------------
     Process {
         id: displayPoller
-        command: ["hyprctl", "monitors", "-j"]
+        command: ["hyprctl", "-j", "monitors", "all"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    let data = JSON.parse(this.text.trim());
+                    let data = JSON.parse(this.text.trim()).filter(m => !m.disabled && m.width > 0);
                     monitorsModel.clear();
                     
                     let minX = 999999, minY = 999999;
@@ -347,10 +385,12 @@ Item {
                             resW: data[i].width,
                             resH: data[i].height,
                             sysScale: scl,
-                            rate: Math.round(data[i].refreshRate).toString(),
+                            rate: data[i].refreshRate.toString(),
                             uiX: normalizedX,
                             uiY: normalizedY,
-                            transform: tf
+                            transform: tf,
+                            availableModes: JSON.stringify(data[i].availableModes || []),
+                            mirrorOf: String(data[i].mirrorOf || "none")
                         });
 
                         if (data[i].focused) window.activeEditIndex = i;
@@ -366,6 +406,7 @@ Item {
     // SYSTEM APPLY FUNCTION & DEBUG LOGGING
     // -------------------------------------------------------------------------
     function triggerApply() {
+        if (Config.monitorApplyBusy) return;
         flashRect.opacity = 0.8; 
         applyFlashAnim.start();
 
@@ -375,23 +416,11 @@ Item {
 
         if (monitorsModel.count === 1) {
             let m = monitorsModel.get(0);
-            let monitorStr = m.name + "," + m.resW + "x" + m.resH + "@" + m.rate + ",0x0," + m.sysScale;
-            if (m.transform !== 0) {
-                monitorStr += ",transform," + m.transform;
-            }
-
             let jsonMonitorsArray = [{
-                name: m.name, resW: m.resW, resH: m.resH, rate: parseInt(m.rate),
+                name: m.name, resW: m.resW, resH: m.resH, rate: Number(m.rate),
                 x: 0, y: 0, scale: m.sysScale, transform: m.transform
             }];
-            let safeJson = JSON.stringify(jsonMonitorsArray).replace(/'/g, "'\\''");
-            let jsonCmd = "jq '.monitors = " + safeJson + "' ~/.config/hypr/settings.json > ~/.config/hypr/settings.json.tmp && mv ~/.config/hypr/settings.json.tmp ~/.config/hypr/settings.json";
-            let postReloadCmd = "awww kill ; sleep 0.2 ; awww-daemon &";
-
-            Quickshell.execDetached(["notify-send", "Display Update", "Applied & Saved: " + m.resW + "x" + m.resH + " @ " + m.rate + "Hz"]);
-            Quickshell.execDetached(["sh", "-c", "hyprctl keyword monitor " + monitorStr + " ; " + jsonCmd + " ; " + postReloadCmd]);
-            
-            window.debugLog("Executed single monitor apply.");
+            Config.submitMonitorSettings(jsonMonitorsArray);
         } else {
             let rects = [];
             let finalMinX = 999999;
@@ -457,8 +486,6 @@ Item {
                 if (rects[i].y < finalMinY) finalMinY = rects[i].y;
             }
             
-            let batchCmds = [];
-            let summaryString = "";
             let jsonMonitorsArray = [];
 
             for (let i = 0; i < rects.length; i++) {
@@ -467,29 +494,13 @@ Item {
                 r.x = Math.round(r.x - finalMinX);
                 r.y = Math.round(r.y - finalMinY);
                 
-                let monitorStr = r.name + "," + r.resW + "x" + r.resH + "@" + r.rate + "," + r.x + "x" + r.y + "," + r.sysScale;
-                if (r.transform !== 0) {
-                    monitorStr += ",transform," + r.transform;
-                }
-                
-                batchCmds.push("keyword monitor " + monitorStr);
-                summaryString += r.name + " ";
-
                 jsonMonitorsArray.push({
-                    name: r.name, resW: r.resW, resH: r.resH, rate: parseInt(r.rate),
+                    name: r.name, resW: r.resW, resH: r.resH, rate: Number(r.rate),
                     x: r.x, y: r.y, scale: r.sysScale, transform: r.transform
                 });
             }
             
-            let fullHyprCmd = "hyprctl --batch '" + batchCmds.join(" ; ") + "'";
-            let safeJson = JSON.stringify(jsonMonitorsArray).replace(/'/g, "'\\''");
-            let jsonCmd = "jq '.monitors = " + safeJson + "' ~/.config/hypr/settings.json > ~/.config/hypr/settings.json.tmp && mv ~/.config/hypr/settings.json.tmp ~/.config/hypr/settings.json";
-            let postReloadCmd = "awww kill ; sleep 0.2 ; awww-daemon &";
-
-            Quickshell.execDetached(["sh", "-c", fullHyprCmd + " ; " + jsonCmd + " ; " + postReloadCmd]);
-            Quickshell.execDetached(["notify-send", "Display Update", "Applied & Saved layout for: " + summaryString]);
-            
-            window.debugLog("Executed multi monitor apply: " + fullHyprCmd);
+            Config.submitMonitorSettings(jsonMonitorsArray);
         }
     }
 
@@ -1363,7 +1374,81 @@ Item {
                         }
                     }
 
-                    Item { Layout.preferredHeight: window.s(15) } 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: monitorsModel.count > 1
+                        Repeater {
+                            model: monitorsModel
+                            Rectangle {
+                                required property int index
+                                required property string name
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: window.s(24)
+                                radius: window.s(5)
+                                color: window.activeEditIndex === index ? window.mauve : window.surface0
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: parent.name
+                                    font.pixelSize: window.s(10)
+                                    color: window.activeEditIndex === parent.index ? window.crust : window.text
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        window.activeEditIndex = parent.index;
+                                        Config.monitorApplyMessage = "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: window.s(8)
+                        Text {
+                            text: monitorsModel.count ? monitorsModel.get(window.activeEditIndex).name + " · Scale" : "Scale"
+                            color: window.text
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: window.s(12)
+                        }
+                        Repeater {
+                            model: [1.0, 1.25, 1.5, 1.75, 2.0]
+                            Rectangle {
+                                required property real modelData
+                                readonly property bool selected: monitorsModel.count > 0
+                                    && Math.abs(monitorsModel.get(window.activeEditIndex).sysScale - modelData) < 0.01
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: window.s(28)
+                                radius: window.s(6)
+                                color: selected ? window.mauve : window.surface0
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: Math.round(parent.modelData * 100) + "%"
+                                    color: parent.selected ? window.crust : window.text
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: window.s(11)
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: !Config.monitorApplyBusy && !window.selectedIsMirror
+                                    onClicked: {
+                                        if (monitorsModel.count === 0) return;
+                                        window.selectScale(parent.modelData);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: Config.monitorApplyMessage || (window.selectedIsMirror
+                            ? "Mirrored image: scale follows the source. Super + P to extend."
+                            : "Scale applies to the selected display. Other displays keep their own scale.")
+                        color: window.subtext0
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: window.s(10)
+                        wrapMode: Text.WordWrap
+                    }
 
                     // ==========================================
                     // FLOATING APPLY BUTTON 
@@ -1443,7 +1528,7 @@ Item {
                                     font.weight: Font.Black
                                     font.pixelSize: window.s(14)
                                     color: window.crust
-                                    text: monitorsModel.count > 1 ? "Apply All" : "Apply" 
+                                    text: Config.monitorApplyBusy ? "Applying…" : (monitorsModel.count > 1 ? "Apply All" : "Apply")
                                 }
                             }
                         }

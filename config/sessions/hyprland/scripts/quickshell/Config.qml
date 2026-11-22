@@ -150,6 +150,31 @@ Item {
     // =========================================================================
     // Monitor Management
     // =========================================================================
+    property bool monitorApplyBusy: false
+    property string monitorApplyMessage: ""
+    function submitMonitorSettings(monitors) {
+        if (monitorApplyBusy) return;
+        monitorApplyBusy = true;
+        monitorApplyMessage = "Applying display settings…";
+        monitorApplyProcess.command = ["python3", hyprDir + "/scripts/apply_display_settings.py", JSON.stringify(monitors)];
+        monitorApplyProcess.running = true;
+    }
+    Process {
+        id: monitorApplyProcess
+        property string output: ""
+        stdout: StdioCollector { onStreamFinished: monitorApplyProcess.output = this.text }
+        stderr: StdioCollector { id: monitorApplyErrors }
+        onExited: (exitCode, exitStatus) => {
+            let result;
+            try { result = JSON.parse(output); }
+            catch (error) { result = {ok: false, message: monitorApplyErrors.text || "Could not apply display settings."}; }
+            config.monitorApplyMessage = result.message;
+            config.monitorApplyBusy = false;
+            if (result.ok) settingsReader.running = true;
+            Quickshell.execDetached(["notify-send", "Display settings", result.message]);
+            output = "";
+        }
+    }
     property alias monitorsModel: _monitorsModel
     ListModel { id: _monitorsModel }
     property int monActiveEditIndex: 0
@@ -223,12 +248,8 @@ Item {
         if (monitorsModel.count === 0) return;
         if (monitorsModel.count === 1) {
             let m = monitorsModel.get(0);
-            let monitorStr = m.name + "," + m.resW + "x" + m.resH + "@" + m.rate + ",0x0," + m.sysScale;
-            if (m.transform !== 0) monitorStr += ",transform," + m.transform;
-            let jsonArr = [{ name: m.name, resW: m.resW, resH: m.resH, rate: parseInt(m.rate), x: 0, y: 0, scale: m.sysScale, transform: m.transform }];
-            config.setSetting("monitors", jsonArr);
-            config.sh("hyprctl keyword monitor " + monitorStr + " ; awww kill ; sleep 0.2 ; awww-daemon &");
-            Quickshell.execDetached(["notify-send", "Display Update", "Applied: " + m.resW + "x" + m.resH + " @ " + m.rate + "Hz"]);
+            let jsonArr = [{ name: m.name, resW: m.resW, resH: m.resH, rate: Number(m.rate), x: 0, y: 0, scale: m.sysScale, transform: m.transform }];
+            config.submitMonitorSettings(jsonArr);
         } else {
             let rects = [];
             for (let i = 0; i < monitorsModel.count; i++) {
@@ -265,20 +286,14 @@ Item {
                 if (rects[i].x < finalMinX) finalMinX = rects[i].x;
                 if (rects[i].y < finalMinY) finalMinY = rects[i].y;
             }
-            let batchCmds = [], summaryString = "", jsonArr = [];
+            let jsonArr = [];
             for (let i = 0; i < rects.length; i++) {
                 let r = rects[i];
                 r.x = Math.round(r.x - finalMinX);
                 r.y = Math.round(r.y - finalMinY);
-                let monitorStr = r.name + "," + r.resW + "x" + r.resH + "@" + r.rate + "," + r.x + "x" + r.y + "," + r.sysScale;
-                if (r.transform !== 0) monitorStr += ",transform," + r.transform;
-                batchCmds.push("keyword monitor " + monitorStr);
-                summaryString += r.name + " ";
-                jsonArr.push({ name: r.name, resW: r.resW, resH: r.resH, rate: parseInt(r.rate), x: r.x, y: r.y, scale: r.sysScale, transform: r.transform });
+                jsonArr.push({ name: r.name, resW: r.resW, resH: r.resH, rate: Number(r.rate), x: r.x, y: r.y, scale: r.sysScale, transform: r.transform });
             }
-            config.setSetting("monitors", jsonArr);
-            config.sh("hyprctl --batch '" + batchCmds.join(" ; ") + "' ; awww kill ; sleep 0.2 ; awww-daemon &");
-            Quickshell.execDetached(["notify-send", "Display Update", "Applied layout for: " + summaryString.trim()]);
+            config.submitMonitorSettings(jsonArr);
         }
     }
 
@@ -313,7 +328,7 @@ Item {
                         let normalizedY = (data[i].y - minY) * config.monUiScale;
                         config.monitorsModel.append({
                             name: data[i].name, resW: data[i].width, resH: data[i].height,
-                            sysScale: scl, rate: Math.round(data[i].refreshRate).toString(),
+                            sysScale: scl, rate: data[i].refreshRate.toString(),
                             uiX: normalizedX, uiY: normalizedY, transform: tf,
                             availableModes: JSON.stringify(data[i].availableModes || [])
                         });
