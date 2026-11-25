@@ -137,6 +137,13 @@ in
   # ============================================================================
   services.xserver.enable = true;
 
+  # Sesión GNOME mínima (Wayland con portal RemoteDesktop) para soporte remoto con TeamViewer
+  services.desktopManager.gnome.enable = true;
+  services.gnome.core-apps.enable = false;
+  services.gnome.core-developer-tools.enable = false;
+  services.gnome.games.enable = false;
+  services.displayManager.defaultSession = "hyprland";
+
   programs.hyprland.enable = true;
 
   hardware.graphics = {
@@ -204,6 +211,8 @@ in
     package = pkgs.mongodb-ce;
   };
 
+  services.teamviewer.enable = true;
+
   # ============================================================================
   # GAMING
   # ============================================================================
@@ -258,6 +267,27 @@ in
   # NIX CONFIGURATION
   # ============================================================================
   nixpkgs.config.allowUnfree = true;
+
+  nixpkgs.overlays = [
+    (final: prev: {
+      teamviewer = prev.teamviewer.overrideAttrs (old: {
+        version = "15.83.3";
+        src = prev.fetchurl {
+          url = "https://dl.teamviewer.com/download/linux/version_15x/teamviewer_15.83.3_amd64.deb";
+          hash = "sha256-8xMNJO2+JZ71ukalQ8bVqCOuoqFPUzg08uSEv9ymiQk=";
+        };
+        makeWrapperArgs = (old.makeWrapperArgs or [ ]) ++ [
+          "--set"
+          "QT_QPA_PLATFORM"
+          "xcb"
+          "--prefix"
+          "LD_LIBRARY_PATH"
+          ":"
+          "${prev.lib.makeLibraryPath [ prev.pipewire ]}"
+        ];
+      });
+    })
+  ];
 
   nix.settings.experimental-features = [
     "nix-command"
@@ -434,6 +464,9 @@ in
     mongodb-tools
     mongodb-compass
     unityhub
+    qgis-ltr
+    rustdesk
+    teamviewer
 
     # ---- Desktop ----
     quickshell
