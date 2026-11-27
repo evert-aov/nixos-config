@@ -72,3 +72,7 @@ output_path = '~/.config/hypr/colors.conf'
 [templates.zed]
 input_path = "~/.config/matugen/templates/zed-colors.json.template"
 output_path = "~/.config/zed/themes/matugen.json"
+
+[templates.gnome_shell]
+input_path = "~/.config/matugen/templates/gnome-shell.css.template"
+output_path = "~/.local/share/themes/Matugen/gnome-shell/gnome-shell.css"

@@ -27,4 +27,9 @@ fi
 # Restore the mode selected for this wallpaper after refreshing GTK CSS.
 bash "$(dirname "${BASH_SOURCE[0]}")/sync_theme_mode.sh"
 
+# Reload GNOME Shell Matugen theme if running inside GNOME
+if command -v gnome-matugen-sync &> /dev/null && [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]]; then
+    gnome-matugen-sync &
+fi
+
 wait

@@ -39,6 +39,7 @@ in
   imports = [
     # sessions
     ./config/sessions/hyprland/default.nix
+    ./config/sessions/gnome/default.nix
   ]
   ++ programImports;
 

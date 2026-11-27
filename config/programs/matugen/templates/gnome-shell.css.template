@@ -1,0 +1,212 @@
+/* ==============================================================================
+ * MATUGEN THEME FOR GNOME SHELL 50
+ * Replicates the Hyprland / Quickshell frosted-pill aesthetic with Material You
+ * ============================================================================== */
+
+stage {
+  font-family: "Noto Sans", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 10pt;
+  color: {{ colors.on_surface.default.hex }};
+}
+
+/* ── Top Bar (Compact Quickshell-inspired) ── */
+#panel {
+  background-color: rgba({{ colors.surface.default.red }}, {{ colors.surface.default.green }}, {{ colors.surface.default.blue }}, 0.86);
+  border-bottom: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.45);
+  height: 30px;
+  font-weight: 600;
+  color: {{ colors.on_surface.default.hex }};
+}
+
+#panel .panel-button {
+  color: {{ colors.on_surface.default.hex }};
+  border-radius: 99px;
+  margin: 2px 3px;
+  padding: 0 8px;
+  transition-duration: 150ms;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:checked,
+#panel .panel-button:focus {
+  background-color: rgba({{ colors.surface_container_high.default.red }}, {{ colors.surface_container_high.default.green }}, {{ colors.surface_container_high.default.blue }}, 0.92);
+  color: {{ colors.primary.default.hex }};
+  box-shadow: inset 0 0 0 1px rgba({{ colors.primary.default.red }}, {{ colors.primary.default.green }}, {{ colors.primary.default.blue }}, 0.35);
+}
+
+#panel .panel-button.clock-display .clock {
+  color: {{ colors.on_surface.default.hex }};
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-weight: 700;
+}
+
+/* ── Popups, Menus & Quick Settings ── */
+.popup-menu-content,
+.candidate-popup-content,
+.quick-settings {
+  background-color: rgba({{ colors.surface_container.default.red }}, {{ colors.surface_container.default.green }}, {{ colors.surface_container.default.blue }}, 0.94);
+  color: {{ colors.on_surface.default.hex }};
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.65);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.popup-menu-item {
+  color: {{ colors.on_surface.default.hex }};
+  border-radius: 10px;
+  transition-duration: 120ms;
+}
+
+.popup-menu-item:hover,
+.popup-menu-item:focus,
+.popup-menu-item:active {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  color: {{ colors.on_surface.default.hex }};
+}
+
+.popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.5);
+}
+
+/* Quick Settings Toggles */
+.quick-toggle,
+.quick-menu-toggle .quick-toggle,
+.quick-menu-toggle .quick-toggle-arrow {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  color: {{ colors.on_surface.default.hex }};
+  border-radius: 14px;
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.35);
+}
+
+.quick-toggle:hover,
+.quick-menu-toggle .quick-toggle:hover,
+.quick-menu-toggle .quick-toggle-arrow:hover {
+  background-color: {{ colors.surface_container_highest.default.hex }};
+}
+
+.quick-toggle:checked,
+.quick-menu-toggle .quick-toggle:checked,
+.quick-menu-toggle .quick-toggle-arrow:checked {
+  background-color: {{ colors.primary.default.hex }};
+  color: {{ colors.on_primary.default.hex }};
+  border-color: {{ colors.primary.default.hex }};
+}
+
+.quick-toggle-menu {
+  background-color: {{ colors.surface_container_low.default.hex }};
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.5);
+  border-radius: 14px;
+}
+
+/* Sliders (Volume / Brightness) */
+.slider {
+  -barlevel-background-color: {{ colors.surface_container_highest.default.hex }};
+  -barlevel-active-background-color: {{ colors.primary.default.hex }};
+  -barlevel-overdrive-color: {{ colors.error.default.hex }};
+}
+
+/* ── Calendar & Notifications ── */
+.datemenu-calendar-column,
+.message-list {
+  color: {{ colors.on_surface.default.hex }};
+}
+
+.message {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  color: {{ colors.on_surface.default.hex }};
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.45);
+  border-radius: 14px;
+}
+
+.message:hover {
+  background-color: {{ colors.surface_container_highest.default.hex }};
+}
+
+.calendar-day-base.calendar-today {
+  background-color: {{ colors.primary.default.hex }};
+  color: {{ colors.on_primary.default.hex }};
+  font-weight: 700;
+  border-radius: 99px;
+}
+
+.calendar-day-base:hover,
+.calendar-day-base:focus {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  border-radius: 99px;
+}
+
+/* ── Overview & Search ── */
+.search-entry {
+  background-color: rgba({{ colors.surface_container.default.red }}, {{ colors.surface_container.default.green }}, {{ colors.surface_container.default.blue }}, 0.90);
+  color: {{ colors.on_surface.default.hex }};
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.6);
+  border-radius: 14px;
+  padding: 6px 14px;
+}
+
+.search-entry:focus {
+  border-color: {{ colors.primary.default.hex }};
+  box-shadow: 0 0 0 2px rgba({{ colors.primary.default.red }}, {{ colors.primary.default.green }}, {{ colors.primary.default.blue }}, 0.35);
+}
+
+/* ── Window Switcher (Super+Tab / Alt+Tab - Quickshell WindowSwitcher style) ── */
+.switcher-list {
+  background-color: rgba({{ colors.surface.default.red }}, {{ colors.surface.default.green }}, {{ colors.surface.default.blue }}, 0.92);
+  color: {{ colors.on_surface.default.hex }};
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.65);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.switcher-list .item-box {
+  border-radius: 14px;
+  padding: 10px;
+}
+
+.switcher-list .item-box:selected,
+.switcher-list .item-box:hover {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  border: 2px solid {{ colors.primary.default.hex }};
+  color: {{ colors.on_surface.default.hex }};
+}
+
+/* ── OSD & Dialogs ── */
+.osd-window,
+.modal-dialog {
+  background-color: rgba({{ colors.surface_container.default.red }}, {{ colors.surface_container.default.green }}, {{ colors.surface_container.default.blue }}, 0.95);
+  color: {{ colors.on_surface.default.hex }};
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.65);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+.modal-dialog .modal-dialog-linked-button,
+.button {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  color: {{ colors.on_surface.default.hex }};
+  border-radius: 10px;
+  border: 1px solid rgba({{ colors.outline_variant.default.red }}, {{ colors.outline_variant.default.green }}, {{ colors.outline_variant.default.blue }}, 0.4);
+}
+
+.modal-dialog .modal-dialog-linked-button:hover,
+.button:hover {
+  background-color: {{ colors.surface_container_highest.default.hex }};
+}
+
+.modal-dialog .modal-dialog-linked-button:default,
+.button:default {
+  background-color: {{ colors.primary.default.hex }};
+  color: {{ colors.on_primary.default.hex }};
+  border-color: {{ colors.primary.default.hex }};
+}
+
+/* ── Tooltips ── */
+.dash-label,
+.window-caption {
+  background-color: {{ colors.surface_container_high.default.hex }};
+  color: {{ colors.on_surface.default.hex }};
+  border: 1px solid {{ colors.outline_variant.default.hex }};
+  border-radius: 10px;
+}
