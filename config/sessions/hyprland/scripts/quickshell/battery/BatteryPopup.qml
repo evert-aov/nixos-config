@@ -891,6 +891,7 @@ Item {
                     // Expanding top-right logout icon
                     Rectangle {
                         id: logoutBtn
+                        z: 10
                         anchors.top: parent.top; anchors.right: parent.right
                         anchors.margins: window.s(25)
                         width: logoutMa.containsMouse ? window.s(44) + usernameText.implicitWidth + window.s(12) : window.s(44)

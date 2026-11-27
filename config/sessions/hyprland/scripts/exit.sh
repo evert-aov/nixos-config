@@ -5,4 +5,8 @@ systemctl --user stop graphical-session-pre.target
 
 sleep 0.5
 
-hyprctl dispatch exit
+if command -v hyprshutdown >/dev/null 2>&1; then
+    hyprshutdown
+else
+    hyprctl dispatch 'hl.dsp.exit()'
+fi
