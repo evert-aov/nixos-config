@@ -145,6 +145,7 @@ in
   services.displayManager.defaultSession = "hyprland";
 
   programs.hyprland.enable = true;
+  programs.gpu-screen-recorder.enable = true;
 
   hardware.graphics = {
     enable = true;
@@ -481,7 +482,6 @@ in
     playerctl
     wl-clipboard
     cliphist
-    gpu-screen-recorder
     nautilus
     yazi
     htop

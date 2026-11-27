@@ -226,8 +226,9 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
         [ -n "$MIC_DEVICE" ] && [ "$MIC_DEVICE" != "null" ] && MIC_DEV="$MIC_DEVICE" || MIC_DEV=$(pactl get-default-source 2>/dev/null)
         MIC_DEV="${MIC_DEV:-default}"
 
-        # Reverted back to the portal method for reliable security clearance
-        GSR_ARGS=(-w "portal" -c "mp4" -f "60" -ac "aac")
+        # Use KMS direct capture (via NixOS programs.gpu-screen-recorder setcap wrapper)
+        # Avoids AMD Vega PipeWire/Portal EGL modifier negotiation failures.
+        GSR_ARGS=(-w "screen" -c "mp4" -f "60" -ac "aac" -fallback-cpu-encoding "yes")
 
         AUDIO_MIX=""
 
@@ -275,14 +276,29 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
             GSR_ARGS+=(-a "$AUDIO_MIX")
         fi
 
-        # Execute gpu-screen-recorder
-        gpu-screen-recorder "${GSR_ARGS[@]}" -o "$VID_FILENAME" > /dev/null 2>&1 &
+        # Execute gpu-screen-recorder and log errors for debugging
+        GSR_LOG="$QS_LOG_DIR/gsr.log"
+        gpu-screen-recorder "${GSR_ARGS[@]}" -o "$VID_FILENAME" > "$GSR_LOG" 2>&1 &
         REC_PID=$!
+
+        # Verify recorder actually started instead of leaving a stale rec_pid
+        sleep 0.6
+        if ! kill -0 "$REC_PID" 2>/dev/null; then
+            if [ -f "$CACHE_DIR/pw_modules" ]; then
+                while read -r mod_id; do
+                    [ -n "$mod_id" ] && pactl unload-module "$mod_id" 2>/dev/null
+                done < "$CACHE_DIR/pw_modules"
+                rm -f "$CACHE_DIR/pw_modules"
+            fi
+            ERR_MSG=$(tail -n 3 "$GSR_LOG" 2>/dev/null)
+            notify-send -u critical -a "Screen Recorder" "❌ Recording Failed" "${ERR_MSG:-Check $GSR_LOG}"
+            exit 1
+        fi
 
         echo "$REC_PID" > "$CACHE_DIR/rec_pid"
         echo "$VID_FILENAME" > "$CACHE_DIR/final_file"
 
-        notify-send -a "Screen Recorder" "⏺ Recording Started" "Press your screenshot shortcut again to stop."
+        notify-send -a "Screen Recorder" "⏺ Recording Started" "Press Print Screen again to stop."
         exit 0
     fi
 
