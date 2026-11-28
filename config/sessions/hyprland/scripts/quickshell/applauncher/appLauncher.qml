@@ -11,149 +11,299 @@ Item {
     id: window
     focus: true
 
+    // Compatibility with Main.qml preloadWidget properties
+    property var notifModel: null
+    property var liveNotifs: null
+
     // --- Responsive Scaling Logic ---
     Scaler {
         id: scaler
         currentWidth: Screen.width
     }
-    
-    function s(val) { 
-        return scaler.s(val); 
+
+    function s(val) {
+        return scaler.s(val);
     }
 
+    Caching { id: paths }
+
     // -------------------------------------------------------------------------
-    // COLORS (Expanded Dynamic Matugen Palette)
+    // COLORS (Dynamic Matugen Palette)
     // -------------------------------------------------------------------------
     MatugenColors { id: _theme }
-    
+
     readonly property color base: _theme.base
     readonly property color mantle: _theme.mantle
     readonly property color crust: _theme.crust
     readonly property color text: _theme.text
     readonly property color subtext0: _theme.subtext0
     readonly property color overlay0: _theme.overlay0 || "#6c7086"
-    readonly property color overlay1: _theme.overlay1
     readonly property color surface0: _theme.surface0
     readonly property color surface1: _theme.surface1
     readonly property color surface2: _theme.surface2
-    
     readonly property color mauve: _theme.mauve || "#cba6f7"
-    readonly property color pink: _theme.pink
-    readonly property color red: _theme.red
-    readonly property color maroon: _theme.maroon
-    readonly property color peach: _theme.peach
-    readonly property color yellow: _theme.yellow
-    readonly property color green: _theme.green
-    readonly property color teal: _theme.teal
-    readonly property color sapphire: _theme.sapphire
-    readonly property color blue: _theme.blue
+    readonly property color pink: _theme.pink || "#f5c2e7"
+    readonly property color blue: _theme.blue || "#89b4fa"
+    readonly property color sapphire: _theme.sapphire || "#74c7ec"
+    readonly property color green: _theme.green || "#a6e3a1"
+    readonly property color peach: _theme.peach || "#fab387"
 
     // -------------------------------------------------------------------------
-    // STATE & LOGIC
+    // STATE: SECTIONS (apps | files | terminal) & WALLPAPER
     // -------------------------------------------------------------------------
+    property string activeSection: "apps"
+    property string currentDir: Quickshell.env("HOME")
+    property string wallpaperSource: "file://" + paths.getCacheDir("wallpaper_picker") + "/current_wallpaper.png"
+    property int wallpaperRevision: 0
+
     property var allApps: []
+    property var allFiles: []
+    property var terminalPresets: [
+        { name: "Kitty Shell",      cmd: "kitty",                                      glyph: "󰆍", kind: "exec" },
+        { name: "Yazi Files",       cmd: "kitty yazi",                                 glyph: "󰉋", kind: "exec" },
+        { name: "Neovim",           cmd: "kitty nvim",                                 glyph: "", kind: "exec" },
+        { name: "System Monitor",   cmd: "kitty htop",                                 glyph: "󰄪", kind: "exec" },
+        { name: "Fastfetch",        cmd: "kitty --hold fastfetch",                     glyph: "󰌢", kind: "exec" },
+        { name: "NixOS Directory",  cmd: "kitty --directory ~/nixos-configuration",    glyph: "󱄅", kind: "exec" },
+        { name: "Deploy NixOS",     cmd: "kitty --hold -d ~/nixos-configuration ./deploy.sh", glyph: "󰑓", kind: "exec" }
+    ]
 
+    readonly property var sectionDefs: [
+        { id: "apps",     glyph: "󰀻", label: "Apps",      placeholder: "Search apps..." },
+        { id: "files",    glyph: "󰉋", label: "Directory", placeholder: "Filter directory..." },
+        { id: "terminal", glyph: "󰆍", label: "Terminal",  placeholder: "Run command in terminal..." }
+    ]
+
+    function currentPlaceholder() {
+        for (let i = 0; i < sectionDefs.length; i++) {
+            if (sectionDefs[i].id === activeSection) return sectionDefs[i].placeholder;
+        }
+        return "Search...";
+    }
+
+    function currentSectionGlyph() {
+        for (let i = 0; i < sectionDefs.length; i++) {
+            if (sectionDefs[i].id === activeSection) return sectionDefs[i].glyph;
+        }
+        return "󰍉";
+    }
+
+    function shellQuote(str) {
+        return "'" + String(str).replace(/'/g, "'\\''") + "'";
+    }
+
+    function closeLauncher() {
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/qs_manager.sh", "close"]);
+    }
+
+    function switchSection(secId) {
+        if (window.activeSection === secId) {
+            searchInput.forceActiveFocus();
+            return;
+        }
+        window.activeSection = secId;
+        searchInput.text = "";
+        if (secId === "files") {
+            loadDirectory(window.currentDir, false);
+        } else {
+            rebuildList("");
+        }
+        searchInput.forceActiveFocus();
+    }
+
+    function cycleSection(step) {
+        let idx = 0;
+        for (let i = 0; i < sectionDefs.length; i++) {
+            if (sectionDefs[i].id === activeSection) {
+                idx = i;
+                break;
+            }
+        }
+        let next = (idx + step + sectionDefs.length) % sectionDefs.length;
+        switchSection(sectionDefs[next].id);
+    }
+
+    // -------------------------------------------------------------------------
+    // LIVE WALLPAPER FETCHER (awww query -> fallback current_wallpaper.png)
+    // -------------------------------------------------------------------------
+    Process {
+        id: wallpaperPoller
+        running: true
+        command: ["bash", "-c", "img=$(awww query 2>/dev/null | sed -n 's/.*image: //p' | head -n1); if [ -n \"$img\" ] && [ -f \"$img\" ]; then printf '%s' \"$img\"; else printf '%s' \"$HOME/.cache/quickshell/wallpaper_picker/current_wallpaper.png\"; fi"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let p = (this.text || "").trim();
+                if (p.length > 0) {
+                    let nextUrl = "file://" + p;
+                    if (nextUrl !== window.wallpaperSource) {
+                        window.wallpaperSource = nextUrl;
+                    } else {
+                        window.wallpaperRevision++;
+                    }
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // APPS & DIRECTORY FETCHERS
+    // -------------------------------------------------------------------------
     Process {
         id: appFetcher
         running: true
         command: ["bash", "-c", "python3 " + Quickshell.env("HOME") + "/.config/hypr/scripts/quickshell/applauncher/app_fetcher.py"]
-        
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     if (this.text && this.text.trim().length > 0) {
                         window.allApps = JSON.parse(this.text);
-                        filterApps("");
+                        if (window.activeSection === "apps") {
+                            rebuildList(searchInput.text);
+                        }
                     }
-                } catch(e) {
-                    console.log("Error parsing apps list: ", e);
+                } catch (e) {
+                    console.log("Error parsing apps list:", e);
+                }
+            }
+        }
+    }
+
+    property string pendingDirPath: Quickshell.env("HOME")
+    property bool pendingShowHidden: false
+
+    function loadDirectory(dirPath, showHidden) {
+        window.pendingDirPath = dirPath;
+        window.pendingShowHidden = !!showHidden;
+        dirFetcher.running = false;
+        dirFetcher.command = [
+            "python3",
+            Quickshell.env("HOME") + "/.config/hypr/scripts/quickshell/applauncher/dir_fetcher.py",
+            window.pendingDirPath,
+            window.pendingShowHidden ? "1" : "0"
+        ];
+        dirFetcher.running = true;
+    }
+
+    Process {
+        id: dirFetcher
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    if (this.text && this.text.trim().length > 0) {
+                        let parsed = JSON.parse(this.text);
+                        window.currentDir = parsed.cwd || window.currentDir;
+                        window.allFiles = parsed.items || [];
+                        if (window.activeSection === "files") {
+                            rebuildList(searchInput.text);
+                        }
+                    }
+                } catch (e) {
+                    console.log("Error parsing directory list:", e);
                 }
             }
         }
     }
 
     ListModel {
-        id: appModel
+        id: listModel
     }
 
-    // --- KEYBOARD NAV TRACKING (For Smart Highlight Morphing) ---
-    property bool isKeyboardNav: false
-    Timer {
-        id: keyboardNavTimer
-        interval: 500
-        repeat: false
-        onTriggered: window.isKeyboardNav = false
-    }
+    // -------------------------------------------------------------------------
+    // UNIFIED LIST BUILDER & ITEM ACTIVATION
+    // -------------------------------------------------------------------------
+    function rebuildList(rawQuery) {
+        let q = (rawQuery || "").trim().toLowerCase();
+        listModel.clear();
 
-    // --- SMART DIFFING FILTER ---
-    function filterApps(query) {
-        // Disable morphing behavior so the highlight box sticks to the flying item
-        window.isKeyboardNav = false;
-        if (keyboardNavTimer.running) keyboardNavTimer.stop();
-
-        appList.currentIndex = -1;
-        appList.positionViewAtBeginning();
-
-        let q = query.toLowerCase();
-        let filtered = [];
-        
-        for (let i = 0; i < allApps.length; i++) {
-            if (allApps[i].name.toLowerCase().includes(q)) {
-                filtered.push(allApps[i]);
-            }
-        }
-
-        for (let i = appModel.count - 1; i >= 0; i--) {
-            let currentName = appModel.get(i).name;
-            let keep = false;
-            for (let j = 0; j < filtered.length; j++) {
-                if (filtered[j].name === currentName) {
-                    keep = true;
-                    break;
+        if (activeSection === "apps") {
+            for (let i = 0; i < allApps.length; i++) {
+                let a = allApps[i];
+                if (q === "" || a.name.toLowerCase().includes(q)) {
+                    listModel.append({
+                        name: a.name,
+                        exec: a.exec,
+                        icon: a.icon || "",
+                        glyph: "󰀻",
+                        action: "app",
+                        path: ""
+                    });
                 }
             }
-            if (!keep) {
-                appModel.remove(i);
-            }
-        }
-
-        for (let i = 0; i < filtered.length; i++) {
-            let targetApp = filtered[i];
-            
-            if (i < appModel.count) {
-                if (appModel.get(i).name !== targetApp.name) {
-                    let foundIdx = -1;
-                    for (let j = i + 1; j < appModel.count; j++) {
-                        if (appModel.get(j).name === targetApp.name) {
-                            foundIdx = j;
-                            break;
-                        }
-                    }
-                    if (foundIdx !== -1) {
-                        appModel.move(foundIdx, i, 1);
-                    } else {
-                        appModel.insert(i, targetApp);
-                    }
+        } else if (activeSection === "files") {
+            for (let i = 0; i < allFiles.length; i++) {
+                let f = allFiles[i];
+                if (q === "" || f.name.toLowerCase().includes(q)) {
+                    listModel.append({
+                        name: f.name,
+                        exec: "",
+                        icon: "",
+                        glyph: f.glyph || (f.isDir ? "󰉋" : "󰈙"),
+                        action: f.action || (f.isDir ? "cd" : "open_file"),
+                        path: f.path || ""
+                    });
                 }
-            } else {
-                appModel.append(targetApp);
+            }
+        } else if (activeSection === "terminal") {
+            let trimmed = (rawQuery || "").trim();
+            if (trimmed.length > 0) {
+                listModel.append({
+                    name: "Run: " + trimmed,
+                    exec: "kitty --hold -e bash -lc " + shellQuote(trimmed),
+                    icon: "",
+                    glyph: "󰆍",
+                    action: "term_run",
+                    path: ""
+                });
+            }
+            for (let i = 0; i < terminalPresets.length; i++) {
+                let t = terminalPresets[i];
+                if (q === "" || t.name.toLowerCase().includes(q) || t.cmd.toLowerCase().includes(q)) {
+                    listModel.append({
+                        name: t.name,
+                        exec: t.cmd,
+                        icon: "",
+                        glyph: t.glyph,
+                        action: "app",
+                        path: ""
+                    });
+                }
             }
         }
-        
-        if (appModel.count > 0) {
-            appList.currentIndex = 0;
+
+        if (listModel.count > 0) {
+            itemList.currentIndex = 0;
+            itemList.positionViewAtBeginning();
+        } else {
+            itemList.currentIndex = -1;
         }
     }
 
-    function launchApp(execStr) {
-        Quickshell.execDetached(["bash", "-c", execStr]);
-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/qs_manager.sh", "close"]);
+    function activateItem(idx) {
+        if (idx < 0 || idx >= listModel.count) return;
+        let item = listModel.get(idx);
+
+        if (item.action === "app" || item.action === "term_run") {
+            Quickshell.execDetached(["bash", "-c", item.exec]);
+            closeLauncher();
+        } else if (item.action === "cd") {
+            searchInput.text = "";
+            loadDirectory(item.path, false);
+        } else if (item.action === "open_dir") {
+            Quickshell.execDetached(["bash", "-c", "nautilus " + shellQuote(item.path) + " >/dev/null 2>&1 &"]);
+            closeLauncher();
+        } else if (item.action === "open_file") {
+            Quickshell.execDetached(["bash", "-c", "xdg-open " + shellQuote(item.path) + " >/dev/null 2>&1 &"]);
+            closeLauncher();
+        }
     }
 
-    // --- AGGRESSIVE FOCUS MANAGEMENT ---
+    // -------------------------------------------------------------------------
+    // FOCUS, LIFECYCLE & KEYBOARD SHORTCUTS
+    // -------------------------------------------------------------------------
     Timer {
         id: focusTimer
-        interval: 50
+        interval: 40
         running: true
         repeat: false
         onTriggered: searchInput.forceActiveFocus()
@@ -163,397 +313,477 @@ Item {
         target: window
         function onVisibleChanged() {
             if (window.visible) {
+                wallpaperPoller.running = false;
+                wallpaperPoller.running = true;
+                searchInput.text = "";
+                if (window.activeSection === "files") {
+                    loadDirectory(window.currentDir, false);
+                } else {
+                    rebuildList("");
+                }
                 focusTimer.restart();
-                introPhaseAnim.restart();
+                introAnim.restart();
             }
         }
     }
 
     Keys.onEscapePressed: {
-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/qs_manager.sh", "close"]);
+        closeLauncher();
         event.accepted = true;
     }
 
-    // --- BACKGROUND ORBIT ANIMATION ---
-    property real globalOrbitAngle: 0
-    NumberAnimation on globalOrbitAngle {
-        from: 0; to: Math.PI * 2; duration: 90000; loops: Animation.Infinite; running: true
-    }
-
-    // --- MAIN INTRO ANIMATION ---
     property real introPhase: 0
     NumberAnimation on introPhase {
-        id: introPhaseAnim
-        from: 0; to: 1; duration: 600; easing.type: Easing.OutExpo; running: true
+        id: introAnim
+        from: 0; to: 1; duration: 320; easing.type: Easing.OutCubic; running: true
     }
 
     // -------------------------------------------------------------------------
-    // UI LAYOUT
+    // UI: ROUNDED BORDERED RECTANGLE (~63% LIVE WALLPAPER | ~37% FROSTED LIST)
     // -------------------------------------------------------------------------
     Rectangle {
-        id: mainBg
-        width: parent.width
-        
-        // --- DYNAMIC HEIGHT CALCULATION (Bottom-up Shrinking) ---
-        property real searchHeight: window.s(65)
-        property real separatorHeight: 1
-        property real itemHeight: window.s(60)
-        property real listSpacing: window.s(4)
-        property real maxListHeight: (8 * itemHeight) + (7 * listSpacing)
-        
-        property real targetListHeight: appModel.count === 0 ? 0 : Math.min((appModel.count * itemHeight) + ((appModel.count - 1) * listSpacing), maxListHeight)
-        property real targetMargins: appModel.count > 0 ? window.s(20) : 0
+        id: cardRoot
+        anchors.fill: parent
+        radius: window.s(22)
+        color: "transparent"
 
-        // Smoothly animated properties for elegant container morphing
-        property real animatedListHeight: targetListHeight
-        property real animatedMargins: targetMargins
-
-        Behavior on animatedListHeight { 
-            NumberAnimation { duration: 500; easing.type: Easing.OutExpo } 
-        }
-        Behavior on animatedMargins { 
-            NumberAnimation { duration: 500; easing.type: Easing.OutExpo } 
-        }
-        
-        height: searchHeight + separatorHeight + animatedMargins + animatedListHeight
-
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        radius: window.s(16)
-        color: Theme.panelBackground
-        border.color: window.surface1
-        border.width: 1
-        clip: true
-
-        transform: Translate { y: (window.introPhase - 1) * window.s(60) }
         opacity: window.introPhase
+        scale: 0.96 + (0.04 * window.introPhase)
 
-        // --- AMBIENT BLOBS ---
-        Rectangle {
-            width: parent.width * 0.8; height: width; radius: width / 2
-            x: (parent.width / 2 - width / 2) + Math.cos(window.globalOrbitAngle * 2) * window.s(150)
-            y: (parent.height / 2 - height / 2) + Math.sin(window.globalOrbitAngle * 2) * window.s(100)
-            opacity: 0.08
-            color: window.mauve
-            Behavior on color { ColorAnimation { duration: 1000 } }
-        }
-        
-        Rectangle {
-            width: parent.width * 0.9; height: width; radius: width / 2
-            x: (parent.width / 2 - width / 2) + Math.sin(window.globalOrbitAngle * 1.5) * window.s(-150)
-            y: (parent.height / 2 - height / 2) + Math.cos(window.globalOrbitAngle * 1.5) * window.s(-100)
-            opacity: 0.06
-            color: window.blue
-            Behavior on color { ColorAnimation { duration: 1000 } }
-        }
-
-        ColumnLayout {
+        // Rounded corner mask applied to the entire composed card (wallpaper + frosted pane)
+        Item {
+            id: cardMask
             anchors.fill: parent
-            spacing: 0
-
-            // --- SEARCH BAR ---
+            layer.enabled: true
+            visible: false
             Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: mainBg.searchHeight
-                color: "transparent"
-                
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: window.s(15)
-                    anchors.leftMargin: window.s(20)
-                    anchors.rightMargin: window.s(20)
-                    spacing: window.s(15)
+                anchors.fill: parent
+                radius: cardRoot.radius
+                color: "black"
+            }
+        }
+
+        Item {
+            id: cardContent
+            anchors.fill: parent
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: cardMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: window.crust
+            }
+
+            // Full-bleed wallpaper layer across the card
+            Image {
+                id: wallpaperImg
+                anchors.fill: parent
+                source: window.wallpaperSource + (window.wallpaperRevision > 0 ? "?v=" + window.wallpaperRevision : "")
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true
+                cache: false
+            }
+
+            // Main horizontal split: 63% wallpaper showcase + 37% frosted list panel
+            RowLayout {
+                anchors.fill: parent
+                spacing: 0
+
+            // =========================================================
+            // LEFT (~63%): WALLPAPER SHOWCASE + FLOATING SECTION CIRCLES
+            // =========================================================
+            Item {
+                id: leftPane
+                Layout.fillHeight: true
+                Layout.preferredWidth: Math.round(cardRoot.width * 0.63)
+                clip: true
+
+                // Subtle bottom gradient only if browsing a directory so cwd path is readable
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: window.s(54)
+                    visible: window.activeSection === "files"
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 1.0; color: Qt.rgba(window.crust.r, window.crust.g, window.crust.b, 0.72) }
+                    }
 
                     Text {
-                        text: ""
-                        font.family: "Iosevka Nerd Font"
-                        font.pixelSize: window.s(18)
-                        color: searchInput.activeFocus ? window.mauve : window.subtext0
-                        Behavior on color { ColorAnimation { duration: 150 } }
-                    }
-
-                    TextField {
-                        id: searchInput
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        background: Item {} 
-                        color: window.text
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.leftMargin: window.s(18)
+                        anchors.rightMargin: window.s(18)
+                        anchors.bottomMargin: window.s(12)
+                        text: window.currentDir.replace(Quickshell.env("HOME"), "~")
                         font.family: "JetBrains Mono"
-                        font.pixelSize: window.s(16)
-                        
-                        placeholderText: "Search..."
-                        placeholderTextColor: window.subtext0 
-                        
-                        verticalAlignment: TextInput.AlignVCenter
-                        focus: true
+                        font.pixelSize: window.s(11)
+                        font.weight: Font.Medium
+                        color: window.text
+                        elide: Text.ElideMiddle
+                    }
+                }
 
-                        onTextChanged: filterApps(text)
+                // Floating vertical dock of circular section tabs (Apps, Directory, Terminal)
+                Column {
+                    anchors.left: parent.left
+                    anchors.leftMargin: window.s(18)
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: window.s(14)
+                    z: 5
 
-                        Keys.onDownPressed: {
-                            window.isKeyboardNav = true;
-                            keyboardNavTimer.restart();
-                            if (appList.currentIndex < appModel.count - 1) {
-                                appList.currentIndex++;
+                    Repeater {
+                        model: window.sectionDefs
+
+                        Rectangle {
+                            id: secBtn
+                            property bool isActive: window.activeSection === modelData.id
+                            width: window.s(42)
+                            height: window.s(42)
+                            radius: width / 2
+
+                            color: isActive
+                                ? Qt.rgba(window.text.r, window.text.g, window.text.b, 0.92)
+                                : (secMa.containsMouse
+                                    ? Qt.rgba(window.surface1.r, window.surface1.g, window.surface1.b, 0.85)
+                                    : Qt.rgba(window.crust.r, window.crust.g, window.crust.b, 0.56))
+                            border.width: 1
+                            border.color: isActive
+                                ? Qt.rgba(1, 1, 1, 0.9)
+                                : Qt.rgba(window.text.r, window.text.g, window.text.b, secMa.containsMouse ? 0.35 : 0.16)
+
+                            scale: secMa.pressed ? 0.92 : (secMa.containsMouse ? 1.06 : 1.0)
+                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on border.color { ColorAnimation { duration: 180 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.glyph
+                                font.family: "Iosevka Nerd Font"
+                                font.pixelSize: window.s(17)
+                                color: secBtn.isActive ? window.crust : window.text
+                                Behavior on color { ColorAnimation { duration: 180 } }
                             }
-                            event.accepted = true;
-                        }
-                        Keys.onUpPressed: {
-                            window.isKeyboardNav = true;
-                            keyboardNavTimer.restart();
-                            if (appList.currentIndex > 0) {
-                                appList.currentIndex--;
+
+                            // Hover label pill cleanly sliding out to the right
+                            Rectangle {
+                                anchors.left: parent.right
+                                anchors.leftMargin: window.s(10)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: tipText.implicitWidth + window.s(18)
+                                height: window.s(28)
+                                radius: height / 2
+                                color: Qt.rgba(window.crust.r, window.crust.g, window.crust.b, 0.82)
+                                border.width: 1
+                                border.color: Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.45)
+                                opacity: secMa.containsMouse ? 1.0 : 0.0
+                                visible: opacity > 0.01
+                                Behavior on opacity { NumberAnimation { duration: 140 } }
+
+                                Text {
+                                    id: tipText
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    font.family: "JetBrains Mono"
+                                    font.pixelSize: window.s(11)
+                                    font.weight: Font.Medium
+                                    color: window.text
+                                }
                             }
-                            event.accepted = true;
-                        }
-                        Keys.onReturnPressed: {
-                            if (appList.currentIndex >= 0 && appList.currentIndex < appModel.count) {
-                                launchApp(appModel.get(appList.currentIndex).exec);
+
+                            MouseArea {
+                                id: secMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.switchSection(modelData.id)
                             }
-                            event.accepted = true;
-                        }
-                        Keys.onEscapePressed: {
-                            Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/qs_manager.sh", "close"]);
-                            event.accepted = true;
                         }
                     }
                 }
             }
 
-            // --- SEPARATOR ---
-            Rectangle {
+            // =========================================================
+            // RIGHT (~37%): FROSTED GLASS PANEL WITH SEARCH & LIST
+            // =========================================================
+            Item {
+                id: rightPane
+                Layout.fillHeight: true
                 Layout.fillWidth: true
-                Layout.preferredHeight: mainBg.separatorHeight
-                color: Qt.rgba(window.surface1.r, window.surface1.g, window.surface1.b, 0.5)
-            }
-
-            // --- APPLICATION LIST ---
-            ListView {
-                id: appList
-                Layout.fillWidth: true
-                
-                Layout.preferredHeight: mainBg.animatedListHeight
-                Layout.topMargin: mainBg.animatedMargins / 2
-                Layout.bottomMargin: mainBg.animatedMargins / 2
-                Layout.leftMargin: window.s(10)
-                Layout.rightMargin: window.s(10)
-                
-                // clip: true is critical — it masks items that are outside the
-                // visible list area so they cannot bleed through during transitions.
                 clip: true
-                model: appModel
-                spacing: mainBg.listSpacing
-                currentIndex: 0
-                boundsBehavior: Flickable.StopAtBounds
 
-                highlightFollowsCurrentItem: false
+                // Blurred slice of the same wallpaper behind the right glass pane
+                Item {
+                    anchors.fill: parent
+                    clip: true
 
-                onCurrentIndexChanged: {
-                    if (currentIndex >= 0) {
-                        positionViewAtIndex(currentIndex, ListView.Contain);
-                    }
-                }
-
-                // --- LIST ITEM TRANSITIONS ---
-                // Key fix: NO z-layer tricks. The ListView's own clip:true handles
-                // masking. Items animate only opacity + scale so they never visually
-                // "hang" outside the clipped region. The displaced transition slides
-                // existing items to their new positions without fighting the add/remove.
-
-                populate: Transition {
-                    ParallelAnimation {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 550; easing.type: Easing.OutExpo }
-                        NumberAnimation { property: "scale"; from: 0.88; to: 1; duration: 600; easing.type: Easing.OutExpo }
-                    }
-                }
-
-                add: Transition {
-                    ParallelAnimation {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 380; easing.type: Easing.OutExpo }
-                        NumberAnimation { property: "scale"; from: 0.88; to: 1; duration: 420; easing.type: Easing.OutExpo }
-                    }
-                }
-                
-                remove: Transition {
-                    ParallelAnimation {
-                        NumberAnimation { property: "opacity"; to: 0; duration: 280; easing.type: Easing.OutExpo }
-                        NumberAnimation { property: "scale"; to: 0.88; duration: 300; easing.type: Easing.OutExpo }
-                    }
-                }
-                
-                // displaced runs for items that are already in the list and just
-                // need to slide to a new position — keep it simple and fast so it
-                // finishes well before (or together with) the add transition.
-                displaced: Transition {
-                    NumberAnimation { properties: "x,y"; duration: 380; easing.type: Easing.OutExpo }
-                }
-
-                ScrollBar.vertical: ScrollBar {
-                    active: true
-                    policy: ScrollBar.AsNeeded
-                    contentItem: Rectangle {
-                        implicitWidth: window.s(4)
-                        radius: window.s(2)
-                        color: window.surface2
-                        opacity: 0.5
-                    }
-                }
-
-                // --- MATTE MORPHING HIGHLIGHT ---
-                highlight: Item {
-                    z: 0 
-                    
-                    Rectangle {
-                        id: activeHighlight
-                        x: 0
-                        width: appList.width
-                        radius: window.s(8)
-                        color: window.mauve
-
-                        property int prevIdx: 0
-                        property int curIdx: appList.currentIndex
-
-                        onCurIdxChanged: {
-                            if (curIdx === -1) return; 
-                            
-                            if (curIdx > prevIdx) {
-                                bottomAnim.duration = 250; topAnim.duration = 450;
-                            } else if (curIdx < prevIdx) {
-                                topAnim.duration = 250; bottomAnim.duration = 450;
-                            }
-                            prevIdx = curIdx;
+                    Image {
+                        x: -leftPane.width
+                        y: 0
+                        width: cardRoot.width
+                        height: cardRoot.height
+                        source: wallpaperImg.source
+                        fillMode: Image.PreserveAspectCrop
+                        smooth: true
+                        cache: false
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            blurEnabled: true
+                            blurMax: 48
+                            blur: 0.72
+                            saturation: 0.15
                         }
-
-                        // Track the current item's ACTUAL coordinates so it sticks mid-flight
-                        property real targetTop: appList.currentItem ? appList.currentItem.y : 0
-                        property real targetBottom: appList.currentItem ? (appList.currentItem.y + appList.currentItem.height) : 0
-
-                        property real actualTop: targetTop
-                        property real actualBottom: targetBottom
-
-                        // Only enable the morphed lagging behavior during keyboard navigation.
-                        // During search/diffing, it will instantly track the moving item.
-                        Behavior on actualTop { 
-                            enabled: window.isKeyboardNav
-                            NumberAnimation { id: topAnim; easing.type: Easing.OutExpo } 
-                        }
-                        Behavior on actualBottom { 
-                            enabled: window.isKeyboardNav
-                            NumberAnimation { id: bottomAnim; easing.type: Easing.OutExpo } 
-                        }
-
-                        y: actualTop
-                        height: actualBottom - actualTop
-                        
-                        // Makes the highlight respect the item's pop-in scale animation
-                        scale: appList.currentItem ? appList.currentItem.scale : 1
-                        
-                        opacity: appList.count > 0 && appList.currentIndex >= 0 ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 300 } }
                     }
-                }
 
-                delegate: Item {
-                    width: ListView.view.width
-                    height: mainBg.itemHeight
-                    z: 1 
-                    
-                    transformOrigin: Item.Center 
-
+                    // Translucent Matugen dark glass tint over blurred wallpaper
                     Rectangle {
                         anchors.fill: parent
-                        radius: window.s(8)
-                        color: "transparent"
-                        
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: window.s(8)
-                            color: window.surface0
-                            opacity: ma.containsMouse && index !== appList.currentIndex ? 0.4 : 0
-                            Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutSine } }
-                        }
+                        color: Qt.rgba(window.base.r, window.base.g, window.base.b, 0.76)
+                    }
+
+                    // Subtle inner left glass edge divider
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 1
+                        color: Qt.rgba(window.text.r, window.text.g, window.text.b, 0.12)
+                    }
+                }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.topMargin: window.s(18)
+                    anchors.bottomMargin: window.s(16)
+                    anchors.leftMargin: window.s(16)
+                    anchors.rightMargin: window.s(16)
+                    spacing: window.s(12)
+
+                    // Sleek pill search bar
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: window.s(40)
+                        radius: height / 2
+                        color: Qt.rgba(window.crust.r, window.crust.g, window.crust.b, 0.48)
+                        border.width: 1
+                        border.color: searchInput.activeFocus
+                            ? Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.65)
+                            : Qt.rgba(window.text.r, window.text.g, window.text.b, 0.12)
+                        Behavior on border.color { ColorAnimation { duration: 150 } }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.margins: window.s(10)
-                            anchors.leftMargin: window.s(12)
-                            spacing: window.s(15)
-
-                            // --- TINTED ICON MATTE BOX ---
-                            Rectangle {
-                                Layout.preferredWidth: window.s(40)
-                                Layout.preferredHeight: window.s(40)
-                                radius: window.s(12)
-                                
-                                color: index === appList.currentIndex ? window.crust : window.surface0
-                                border.width: 0 
-                                clip: true
-                                
-                                property real activeScale: index === appList.currentIndex ? 1.15 : 1
-                                scale: activeScale
-                                Behavior on activeScale { 
-                                    NumberAnimation { duration: 500; easing.type: Easing.OutBack; easing.overshoot: 1.5 } 
-                                }
-                                Behavior on color { ColorAnimation { duration: 300; easing.type: Easing.OutExpo } }
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: window.s(24)
-                                    height: window.s(24)
-                                    source: model.icon.startsWith("/") ? "file://" + model.icon : "image://icon/" + model.icon
-                                    sourceSize: Qt.size(64, 64)
-                                    fillMode: Image.PreserveAspectFit
-                                    asynchronous: true
-                                    smooth: true
-                                    mipmap: true
-                                }
-                                
-                                // The Matugen Tint Overlay
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: window.s(12) 
-                                    
-                                    color: window.mauve
-                                    opacity: index === appList.currentIndex ? 0.25 : 0.08 
-                                    
-                                    Behavior on opacity { 
-                                        NumberAnimation { duration: 300; easing.type: Easing.OutExpo } 
-                                    }
-                                }
-                            }
+                            anchors.leftMargin: window.s(14)
+                            anchors.rightMargin: window.s(14)
+                            spacing: window.s(10)
 
                             Text {
+                                text: window.currentSectionGlyph()
+                                font.family: "Iosevka Nerd Font"
+                                font.pixelSize: window.s(15)
+                                color: searchInput.activeFocus ? window.mauve : window.subtext0
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                            }
+
+                            TextField {
+                                id: searchInput
                                 Layout.fillWidth: true
-                                text: model.name
+                                Layout.fillHeight: true
+                                background: Item {}
+                                color: window.text
                                 font.family: "JetBrains Mono"
-                                font.pixelSize: window.s(14)
-                                font.weight: index === appList.currentIndex ? Font.Bold : Font.Medium
-                                color: index === appList.currentIndex ? window.crust : window.text
-                                elide: Text.ElideRight
-                                verticalAlignment: Text.AlignVCenter
-                                
-                                property real textShift: index === appList.currentIndex ? window.s(6) : 0
-                                transform: Translate { x: textShift }
-                                
-                                Behavior on textShift { 
-                                    NumberAnimation { duration: 500; easing.type: Easing.OutExpo } 
+                                font.pixelSize: window.s(13)
+                                placeholderText: window.currentPlaceholder()
+                                placeholderTextColor: Qt.rgba(window.subtext0.r, window.subtext0.g, window.subtext0.b, 0.8)
+                                verticalAlignment: TextInput.AlignVCenter
+                                focus: true
+
+                                onTextChanged: {
+                                    if (window.activeSection === "files" && text.startsWith(".") && !window.pendingShowHidden) {
+                                        loadDirectory(window.currentDir, true);
+                                    } else {
+                                        rebuildList(text);
+                                    }
                                 }
-                                Behavior on color { ColorAnimation { duration: 300; easing.type: Easing.OutExpo } }
+
+                                Keys.onDownPressed: {
+                                    if (itemList.currentIndex < listModel.count - 1) {
+                                        itemList.currentIndex++;
+                                    }
+                                    event.accepted = true;
+                                }
+                                Keys.onUpPressed: {
+                                    if (itemList.currentIndex > 0) {
+                                        itemList.currentIndex--;
+                                    }
+                                    event.accepted = true;
+                                }
+                                Keys.onReturnPressed: {
+                                    activateItem(itemList.currentIndex);
+                                    event.accepted = true;
+                                }
+                                Keys.onEnterPressed: {
+                                    activateItem(itemList.currentIndex);
+                                    event.accepted = true;
+                                }
+                                Keys.onTabPressed: {
+                                    cycleSection(1);
+                                    event.accepted = true;
+                                }
+                                Keys.onBacktabPressed: {
+                                    cycleSection(-1);
+                                    event.accepted = true;
+                                }
+                                Keys.onEscapePressed: {
+                                    closeLauncher();
+                                    event.accepted = true;
+                                }
+                            }
+                        }
+                    }
+
+                    // Application / Directory / Terminal list
+                    ListView {
+                        id: itemList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        model: listModel
+                        spacing: window.s(6)
+                        currentIndex: 0
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightFollowsCurrentItem: true
+                        highlightMoveDuration: 180
+                        highlightMoveVelocity: -1
+
+                        onCurrentIndexChanged: {
+                            if (currentIndex >= 0) {
+                                positionViewAtIndex(currentIndex, ListView.Contain);
                             }
                         }
 
-                        MouseArea {
-                            id: ma
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: {
-                                appList.currentIndex = index;
-                                launchApp(model.exec);
+                        ScrollBar.vertical: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                            contentItem: Rectangle {
+                                implicitWidth: window.s(3)
+                                radius: window.s(2)
+                                color: Qt.rgba(window.text.r, window.text.g, window.text.b, 0.25)
+                            }
+                        }
+
+                        // Rounded pill highlight matching the reference screenshot
+                        highlight: Rectangle {
+                            radius: window.s(24)
+                            color: Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.32)
+                            border.width: 1
+                            border.color: Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.55)
+                        }
+
+                        delegate: Item {
+                            width: ListView.view.width
+                            height: window.s(48)
+
+                            property bool isCurrent: index === itemList.currentIndex
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: window.s(24)
+                                color: itemMa.containsMouse && !isCurrent
+                                    ? Qt.rgba(window.surface1.r, window.surface1.g, window.surface1.b, 0.35)
+                                    : "transparent"
+                                Behavior on color { ColorAnimation { duration: 140 } }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: window.s(10)
+                                    anchors.rightMargin: window.s(14)
+                                    spacing: window.s(12)
+
+                                    // Circular icon badge (like reference screenshot)
+                                    Rectangle {
+                                        Layout.preferredWidth: window.s(34)
+                                        Layout.preferredHeight: window.s(34)
+                                        radius: width / 2
+                                        color: isCurrent
+                                            ? Qt.rgba(window.crust.r, window.crust.g, window.crust.b, 0.72)
+                                            : Qt.rgba(window.crust.r, window.crust.g, window.crust.b, 0.42)
+                                        clip: true
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: window.s(22)
+                                            height: window.s(22)
+                                            visible: model.icon !== ""
+                                            source: model.icon === ""
+                                                ? ""
+                                                : (model.icon.startsWith("/") ? "file://" + model.icon : "image://icon/" + model.icon)
+                                            sourceSize: Qt.size(48, 48)
+                                            fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
+                                            smooth: true
+                                            mipmap: true
+                                        }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: model.icon === ""
+                                            text: model.glyph
+                                            font.family: "Iosevka Nerd Font"
+                                            font.pixelSize: window.s(16)
+                                            color: isCurrent ? window.mauve : window.text
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: model.name
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: window.s(13)
+                                        font.weight: isCurrent ? Font.DemiBold : Font.Normal
+                                        color: window.text
+                                        elide: Text.ElideRight
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: itemMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: itemList.currentIndex = index
+                                    onClicked: {
+                                        itemList.currentIndex = index;
+                                        activateItem(index);
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+        }
+
+        // Crisp outer accent border drawn cleanly above all layers
+        Rectangle {
+            anchors.fill: parent
+            radius: cardRoot.radius
+            color: "transparent"
+            border.width: 2
+            border.color: Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.65)
+            z: 20
         }
     }
 }
