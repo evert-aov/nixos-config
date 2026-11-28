@@ -1,22 +1,45 @@
 { lib, pkgs, ... }:
 let
+  gdmWallpapers = pkgs.runCommand "gdm-boot-wallpapers" {
+    nativeBuildInputs = [ pkgs.imagemagick ];
+  } ''
+    mkdir -p "$out"
+    magick ${../../wallpapers/boot/01-raiden.jpg} \
+      -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
+      -strip PNG24:"$out/0.png"
+    magick ${../../wallpapers/boot/02-ink-portrait.webp} \
+      -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
+      -unsharp 0x0.6+0.4+0.02 \
+      -strip PNG24:"$out/1.png"
+    magick ${../../wallpapers/boot/03-violet-gaze.jpg} \
+      -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
+      -strip PNG24:"$out/2.png"
+  '';
+
   wallpaperSync = pkgs.writeShellApplication {
     name = "sync-gdm-wallpaper";
-    runtimeInputs = [ pkgs.coreutils pkgs.file pkgs.python3 ];
+    runtimeInputs = [ pkgs.coreutils pkgs.python3 ];
     text = ''
-      source_image=/home/evert/.cache/quickshell/wallpaper_picker/current_wallpaper.png
       target_dir=/run/gdm-wallpaper
       target_image="$target_dir/current.png"
-      fallback=${../../wallpapers/gdm-login.jpg}
+      state_dir=/var/lib/gdm-wallpaper
+      index_file="$state_dir/index"
+      wallpaper_count=3
 
-      mkdir -p "$target_dir"
-      image="$fallback"
-      if [[ -s "$source_image" && ! -L "$source_image" ]]; then
-        mime_type=$(file --brief --mime-type -- "$source_image")
-        case "$mime_type" in
-          image/png|image/jpeg|image/webp) image="$source_image" ;;
-        esac
+      mkdir -p "$target_dir" "$state_dir"
+
+      idx=0
+      if [[ -r "$index_file" ]]; then
+        raw_idx=$(tr -dc '0-9' < "$index_file" || true)
+        if [[ -n "$raw_idx" ]]; then
+          idx=$(( raw_idx % wallpaper_count ))
+        fi
       fi
+
+      image="${gdmWallpapers}/$idx.png"
+      next_idx=$(( (idx + 1) % wallpaper_count ))
+      printf '%s\n' "$next_idx" > "$index_file.new"
+      mv -f -- "$index_file.new" "$index_file"
 
       install -m 0644 -- "$image" "$target_image.new"
       mv -f -- "$target_image.new" "$target_image"
@@ -108,9 +131,10 @@ in
 
   systemd.tmpfiles.rules = [
     "d /run/gdm-wallpaper 0755 root root -"
+    "d /var/lib/gdm-wallpaper 0755 root root -"
   ];
   systemd.services.gdm-wallpaper = {
-    description = "Select the current Quickshell wallpaper for GDM";
+    description = "Rotate boot wallpapers for GDM login screen";
     before = [ "display-manager.service" ];
     wantedBy = [ "display-manager.service" ];
     restartIfChanged = false;

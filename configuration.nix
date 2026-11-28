@@ -24,6 +24,27 @@ let
       install -vD chromium-ffmpeg-git-2026-05-18/chromium-ffmpeg/libffmpeg.so $out/lib/libffmpeg.so
     '';
   };
+
+  # Fondos 1920x1080 rotativos compartidos entre Limine y Plymouth
+  mkBootWallpaper =
+    name: src: tint:
+    pkgs.runCommand "boot-wallpaper-${name}.png"
+      {
+        nativeBuildInputs = [ pkgs.imagemagick ];
+      }
+      ''
+        magick ${src} \
+          -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
+          -unsharp 0x0.6+0.4+0.02 \
+          -fill '#100d1e' -colorize ${tint} \
+          -strip PNG24:$out
+      '';
+
+  bootWallpapers = [
+    (mkBootWallpaper "01-raiden" ./wallpapers/boot/01-raiden.jpg "18%")
+    (mkBootWallpaper "02-ink-portrait" ./wallpapers/boot/02-ink-portrait.webp "10%")
+    (mkBootWallpaper "03-violet-gaze" ./wallpapers/boot/03-violet-gaze.jpg "12%")
+  ];
 in
 {
   # ============================================================================
@@ -38,9 +59,40 @@ in
   # ============================================================================
   # BOOT & KERNEL
   # ============================================================================
-  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.enable = false;
   boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.systemd-boot.configurationLimit = 5;
+  boot.loader.timeout = 5;
+
+  boot.loader.limine = {
+    enable = true;
+    efiSupport = true;
+    maxGenerations = 5;
+    resolution = "1920x1080x32";
+    style = {
+      wallpapers = bootWallpapers;
+      wallpaperStyle = "stretched";
+      backdrop = "100d1e";
+      interface = {
+        resolution = "1920x1080";
+        branding = "NixOS  //  Evert";
+        brandingColor = "e0b0ff";
+        helpColor = "c4b5fd";
+        helpColorBright = "f472b6";
+      };
+      graphicalTerminal = {
+        font.scale = "2x2";
+        font.spacing = 0;
+        palette = "100d1e;f472b6;a6e3a1;f9e2af;89b4fa;d8b4fe;74c7ec;f3e8ff";
+        brightPalette = "45475a;f472b6;a6e3a1;f9e2af;89b4fa;e9d5ff;89dceb;ffffff";
+        foreground = "f3e8ff";
+        background = "68100d1e";
+        brightForeground = "100d1e";
+        brightBackground = "d8b4fe";
+        margin = 56;
+        marginGradient = 14;
+      };
+    };
+  };
 
   boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.cpu.amd.updateMicrocode = true;
@@ -103,17 +155,48 @@ in
 
   boot.plymouth = {
     enable = true;
-    theme = "simple";
+    theme = "nixos-boot";
     themePackages = [
       (pkgs.stdenv.mkDerivation {
-        pname = "plymouth-theme-simple";
+        pname = "plymouth-theme-nixos-boot";
         version = "1.0";
-        src = ./config/programs/plymouth/simple;
+        src = ./config/programs/plymouth/nixos-boot;
+        nativeBuildInputs = [
+          pkgs.librsvg
+          pkgs.imagemagick
+        ];
         installPhase = ''
-          mkdir -p $out/share/plymouth/themes/simple
-          cp -r * $out/share/plymouth/themes/simple/
-          substituteInPlace $out/share/plymouth/themes/simple/simple.plymouth \
-            --replace "@out@" "$out"
+          outDir="$out/share/plymouth/themes/nixos-boot"
+          mkdir -p "$outDir"
+          cp nixos-boot.plymouth nixos-boot.script "$outDir/"
+          substituteInPlace "$outDir/nixos-boot.plymouth" \
+            --replace-fail "@out@" "$out"
+
+          # Mismos 3 fondos rotativos que el bootloader Limine
+          ${lib.concatImapStringsSep "\n          " (
+            idx: wp: "cp ${wp} \"$outDir/background-${toString (idx - 1)}.png\""
+          ) bootWallpapers}
+
+          # Halo radial suave para dar contraste al logo animado sobre cualquier fondo (claro u oscuro)
+          magick -size 460x460 radial-gradient:'rgba(16,13,30,0.78)-rgba(16,13,30,0.0)' \
+            \( -size 460x460 radial-gradient:'rgba(192,132,252,0.28)-rgba(192,132,252,0.0)' \) \
+            -compose Screen -composite \
+            PNG32:"$outDir/glow.png"
+
+          # Renderizar logo oficial de NixOS con sobremuestreo y generar 40 cuadros de rotación (0..117°)
+          rsvg-convert -w 520 -h 520 \
+            ${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg \
+            -o nix-base.png
+          magick nix-base.png -background none -gravity center -extent 640x640 nix-padded.png
+
+          for i in $(seq 0 39); do
+            angle=$((i * 3))
+            magick nix-padded.png \
+              -background none -virtual-pixel transparent \
+              -distort SRT "$angle" \
+              -resize 280x280 \
+              PNG32:"$outDir/frame-$i.png"
+          done
         '';
       })
     ];

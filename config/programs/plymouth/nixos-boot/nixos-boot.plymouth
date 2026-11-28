@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=nixos-boot
+Description=Animated NixOS snowflake logo over custom boot wallpaper
+ModuleName=script
+
+[script]
+ImageDir=@out@/share/plymouth/themes/nixos-boot
+ScriptFile=@out@/share/plymouth/themes/nixos-boot/nixos-boot.script
