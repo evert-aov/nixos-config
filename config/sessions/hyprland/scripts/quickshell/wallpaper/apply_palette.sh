@@ -15,6 +15,9 @@ mode=dark
 if awk -v brightness="$brightness" 'BEGIN { exit !(brightness >= 0.55) }'; then
     mode=light
 fi
+if [[ "${FORCE_MODE:-}" == "light" || "${FORCE_MODE:-}" == "dark" ]]; then
+    mode="$FORCE_MODE"
+fi
 matugen image --source-color-index 0 --type "$scheme" --mode "$mode" "$image" "$@"
 # Dry runs must not change the desktop preference.
 for argument in "$@"; do

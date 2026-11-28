@@ -8,6 +8,7 @@ hl.on("hyprland.start", function()
 
   -- Daemons y herramientas de portapapeles/multimedia
   hl.exec_cmd("awww-daemon")
+  hl.exec_cmd("bash ~/.config/hypr/scripts/display_tone.sh restore")
   -- Home Manager gestiona hypridle mediante el servicio de usuario.
   hl.exec_cmd("playerctld")
   hl.exec_cmd("wl-paste --type text --watch cliphist store")

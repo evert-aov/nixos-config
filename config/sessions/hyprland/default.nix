@@ -22,6 +22,7 @@
     pavucontrol
     alsa-utils
     awww
+    hyprsunset
     wl-clipboard
     fd
     qt6.qtmultimedia

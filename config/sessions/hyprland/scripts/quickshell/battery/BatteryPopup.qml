@@ -94,6 +94,8 @@ Item {
     property int batCapacity: 0
     property string batStatus: "Unknown"
     property string powerProfile: "balanced"
+    property string displayTone: "normal"
+    property string themeMode: "dark"
     
     property int upHours: 0
     property int upMins: 0
@@ -145,6 +147,15 @@ Item {
     }
     readonly property color profileEnd: Qt.lighter(profileStart, 1.15)
 
+    // Unified hue for Display Tone
+    readonly property color toneStart: {
+        if (displayTone === "cool") return window.blue;
+        if (displayTone === "read") return window.yellow;
+        if (displayTone === "night") return window.peach;
+        return window.sapphire;
+    }
+    readonly property color toneEnd: Qt.lighter(toneStart, 1.15)
+
     // Ambient Blobs - Based strictly on aesthetic pairs derived from battery state
     readonly property color ambientPrimary: window.batColorStart
     readonly property color ambientSecondary: {
@@ -191,7 +202,9 @@ Item {
             "powerprofilesctl get 2>/dev/null || echo 'balanced'; " +
             "awk '{print int($1/3600)\"h \"int(($1%3600)/60)\"m\"}' /proc/uptime 2>/dev/null || echo '0h 0m'; " +
             "wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{print int($2*100), ($3==\"[MUTED]\"?\"off\":\"on\")}' || echo '0 on'; " +
-            "brightnessctl -m 2>/dev/null | awk -F, '{print substr($4, 1, length($4)-1)}' || echo '0'"
+            "brightnessctl -m 2>/dev/null | awk -F, '{print substr($4, 1, length($4)-1)}' || echo '0'; " +
+            "cat ~/.cache/quickshell/display_tone 2>/dev/null || echo 'normal'; " +
+            "cat ~/.cache/quickshell/theme-mode 2>/dev/null || echo 'dark'"
         ]
         running: true
         stdout: StdioCollector {
@@ -219,6 +232,12 @@ Item {
                     
                     if (!window.isDraggingBri) {
                         window.sysBrightness = parseInt(lines[5]) || 0;
+                    }
+                    if (lines.length >= 7 && lines[6].trim() !== "") {
+                        window.displayTone = lines[6].trim();
+                    }
+                    if (lines.length >= 8 && lines[7].trim() !== "") {
+                        window.themeMode = lines[7].trim();
                     }
                 }
             }
@@ -888,6 +907,62 @@ Item {
                         }
                     }
 
+                    // Expanding top-left light/dark theme toggle
+                    Rectangle {
+                        id: themeToggleBtn
+                        z: 10
+                        anchors.top: parent.top; anchors.left: parent.left
+                        anchors.margins: window.s(25)
+                        width: themeToggleMa.containsMouse ? window.s(44) + themeModeText.implicitWidth + window.s(12) : window.s(44)
+                        height: window.s(44); radius: window.s(14)
+                        color: themeToggleMa.containsMouse ? window.surface1 : "transparent"
+                        border.color: themeToggleMa.containsMouse ? window.surface2 : "transparent"
+                        clip: true
+
+                        transform: Translate { y: window.s(-20) * (1.0 - introTop) }
+                        opacity: introTop
+
+                        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                        Row {
+                            anchors.left: parent.left
+                            anchors.leftMargin: window.s(13)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: window.s(10)
+
+                            Text {
+                                font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(18)
+                                color: themeToggleMa.containsMouse ? (window.themeMode === "light" ? window.yellow : window.mauve) : window.overlay0
+                                text: window.themeMode === "light" ? "󰖨" : "󰖔"
+                                anchors.verticalCenter: parent.verticalCenter
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                            }
+
+                            Text {
+                                id: themeModeText
+                                text: window.themeMode === "light" ? "Light" : "Dark"
+                                font.family: "JetBrains Mono"
+                                font.weight: Font.Bold
+                                font.pixelSize: window.s(13)
+                                color: window.text
+                                anchors.verticalCenter: parent.verticalCenter
+                                opacity: themeToggleMa.containsMouse ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 250 } }
+                            }
+                        }
+
+                        MouseArea {
+                            id: themeToggleMa
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                window.themeMode = (window.themeMode === "light" ? "dark" : "light");
+                                Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/quickshell/wallpaper/toggle_theme_mode.sh"]);
+                            }
+                        }
+                    }
+
                     // Expanding top-right logout icon
                     Rectangle {
                         id: logoutBtn
@@ -973,10 +1048,10 @@ Item {
 
                         Rectangle {
                             id: centralCore
-                            width: window.s(260)
+                            width: window.s(220)
                             height: width
                             anchors.centerIn: parent
-                            anchors.verticalCenterOffset: window.s(-70)
+                            anchors.verticalCenterOffset: window.s(-115)
                             radius: width / 2
                             z: 1
                             
@@ -1190,8 +1265,8 @@ Item {
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.margins: window.s(25)
-                            spacing: window.s(15)
+                            anchors.margins: window.s(22)
+                            spacing: window.s(10)
 
                             // 1. HARDWARE CONTROLS DOCK (Sliders)
                             Rectangle {
@@ -1557,7 +1632,87 @@ Item {
                                 }
                             }
 
-                            // 3. POWER PROFILES DOCK
+                            // 3. DISPLAY TONE DOCK (Eye Protection / Color Temp via hyprsunset)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: window.s(46)
+                                radius: window.s(14)
+                                color: window.surface0
+                                border.color: window.surface1
+                                border.width: 1
+
+                                opacity: introProfiles
+                                transform: Translate { y: window.s(20) * (1.0 - introProfiles) }
+
+                                Rectangle {
+                                    id: toneSliderPill
+                                    width: (parent.width - window.s(2)) / 4
+                                    height: parent.height - window.s(2)
+                                    y: window.s(1)
+                                    radius: window.s(10)
+                                    x: {
+                                        if (window.displayTone === "cool") return width + window.s(1);
+                                        if (window.displayTone === "read") return (width * 2) + window.s(1);
+                                        if (window.displayTone === "night") return (width * 3) + window.s(1);
+                                        return window.s(1);
+                                    }
+
+                                    Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: window.toneStart; Behavior on color { ColorAnimation { duration: 400 } } }
+                                        GradientStop { position: 1.0; color: window.toneEnd; Behavior on color { ColorAnimation { duration: 400 } } }
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    spacing: 0
+
+                                    Repeater {
+                                        model: ListModel {
+                                            ListElement { name: "normal"; icon: "󰖨"; label: "Norm" }
+                                            ListElement { name: "cool"; icon: "󰜗"; label: "Cool" }
+                                            ListElement { name: "read"; icon: "󰂺"; label: "Read" }
+                                            ListElement { name: "night"; icon: "󰖔"; label: "Night" }
+                                        }
+
+                                        delegate: Item {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+
+                                            RowLayout {
+                                                anchors.centerIn: parent
+                                                spacing: window.s(5)
+                                                Text {
+                                                    font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(16)
+                                                    color: window.displayTone === name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
+                                                    text: icon
+                                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                                }
+                                                Text {
+                                                    font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.s(11)
+                                                    color: window.displayTone === name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
+                                                    text: label
+                                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: toneMa
+                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    window.displayTone = name;
+                                                    Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/display_tone.sh set " + name]);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 4. POWER PROFILES DOCK
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: window.s(54)

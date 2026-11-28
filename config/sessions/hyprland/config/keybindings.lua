@@ -89,6 +89,8 @@ hl.bind(var.mainMod .. " + N", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/qs_m
 hl.bind(var.mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/qs_manager.sh toggle focustime"))
 hl.bind(var.mainMod .. " + V", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/qs_manager.sh toggle volume"))
 hl.bind(var.mainMod .. " + H", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/qs_manager.sh toggle guide"))
+hl.bind(var.mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/quickshell/wallpaper/toggle_theme_mode.sh"))
+hl.bind(var.mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/display_tone.sh cycle"))
 
 -- ───────── Workspaces (Optimizado con Bucle) ─────────
 -- Mapea del 1 al 9, y luego el 0 como el espacio 10

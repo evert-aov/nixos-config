@@ -27,6 +27,11 @@ fi
 # Restore the mode selected for this wallpaper after refreshing GTK CSS.
 bash "$(dirname "${BASH_SOURCE[0]}")/sync_theme_mode.sh"
 
+# Update Hyprland window borders live from the newly generated colors.lua
+if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -f "$HOME/.config/hypr/colors.lua" ]]; then
+    hyprctl eval 'local ok, c = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/colors.lua"); if ok and c then hl.config({ general = { col = { active_border = c.active_border, inactive_border = c.inactive_border } } }) end' >/dev/null 2>&1 || true
+fi
+
 # Reload GNOME Shell Matugen theme if running inside GNOME
 if command -v gnome-matugen-sync &> /dev/null && [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]]; then
     gnome-matugen-sync &
