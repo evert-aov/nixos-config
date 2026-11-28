@@ -11,5 +11,6 @@ ShellRoot {
 
     Main {}
     TopBar {}
+    TopBarSlim {}
     Floating {}
 }

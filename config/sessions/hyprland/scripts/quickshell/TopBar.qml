@@ -7,7 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 
 Variants {
-    model: Quickshell.screens
+    model: ShellSettings.barStyle === "islands" ? Quickshell.screens : []
 
     delegate: Component {
         PanelWindow {
@@ -233,6 +233,60 @@ Variants {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 onClicked: Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/qs_manager.sh toggle applauncher"])
+                            }
+                        }
+
+                        Rectangle {
+                            property bool isHovered: barStyleMouse.containsMouse
+                            color: isHovered ? Qt.rgba(mocha.surface1.r, mocha.surface1.g, mocha.surface1.b, 0.6) : "transparent"
+                            radius: barWindow.s(10)
+                            height: parent.pillHeight; width: barWindow.s(34)
+
+                            Behavior on color { ColorAnimation { duration: 200 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰕮"
+                                font.family: "Iosevka Nerd Font"; font.pixelSize: barWindow.s(20)
+                                color: parent.isHovered ? mocha.mauve : mocha.text
+                                Behavior on color { ColorAnimation { duration: 200 } }
+                                scale: parent.isHovered ? 1.15 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutExpo } }
+                            }
+                            MouseArea {
+                                id: barStyleMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/toggle_bar_style.sh"])
+                            }
+                        }
+
+                        Rectangle {
+                            property bool isHovered: gapsToggleMouse.containsMouse
+                            color: ShellSettings.noGaps
+                                ? Qt.rgba(mocha.mauve.r, mocha.mauve.g, mocha.mauve.b, 0.25)
+                                : (isHovered ? Qt.rgba(mocha.surface1.r, mocha.surface1.g, mocha.surface1.b, 0.6) : "transparent")
+                            radius: barWindow.s(10)
+                            height: parent.pillHeight; width: barWindow.s(34)
+
+                            Behavior on color { ColorAnimation { duration: 200 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: ShellSettings.noGaps ? "󰕰" : "󰕯"
+                                font.family: "Iosevka Nerd Font"; font.pixelSize: barWindow.s(20)
+                                color: ShellSettings.noGaps ? mocha.mauve : (parent.isHovered ? mocha.blue : mocha.text)
+                                Behavior on color { ColorAnimation { duration: 200 } }
+                                scale: parent.isHovered ? 1.15 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutExpo } }
+                            }
+                            MouseArea {
+                                id: gapsToggleMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/toggle_gaps.sh toggle"])
                             }
                         }
                     }

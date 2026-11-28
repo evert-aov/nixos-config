@@ -3,12 +3,23 @@
 -- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 local var = require("config.variables")
 
+-- Leer estado persistente de padding (noGaps) desde ~/.config/hypr/settings.json
+local no_gaps = false
+local sf = io.open((os.getenv("HOME") or "") .. "/.config/hypr/settings.json", "r")
+if sf then
+  local content = sf:read("*a") or ""
+  sf:close()
+  if content:match('"noGaps"%s*:%s*true') then
+    no_gaps = true
+  end
+end
+
 -- 1. Configuraciones Estáticas Globales
 hl.config({
   general = {
-    border_size = 2,
-    gaps_in = 4,
-    gaps_out = 4,
+    border_size = no_gaps and 1 or 2,
+    gaps_in = no_gaps and 0 or 4,
+    gaps_out = no_gaps and 0 or 4,
     float_gaps = 6,
     resize_on_border = true,
     extend_border_grab_area = 30,
@@ -19,7 +30,7 @@ hl.config({
   },
 
   decoration = {
-    rounding = 6,
+    rounding = no_gaps and 0 or 6,
     active_opacity = 0.92,
     inactive_opacity = 0.85,
     fullscreen_opacity = 1.0,
@@ -30,7 +41,7 @@ hl.config({
       new_optimizations = true,
     },
     shadow = {
-      enabled = true,
+      enabled = not no_gaps,
       range = 12,
       render_power = 3,
       color = "rgba(00000033)",
