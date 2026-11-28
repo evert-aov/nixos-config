@@ -907,34 +907,34 @@ Item {
                         }
                     }
 
-                    // Expanding top-left light/dark theme toggle
+                    // Top-right light/dark theme toggle pill (to the left of logoutBtn)
                     Rectangle {
                         id: themeToggleBtn
                         z: 10
-                        anchors.top: parent.top; anchors.left: parent.left
-                        anchors.margins: window.s(25)
-                        width: themeToggleMa.containsMouse ? window.s(44) + themeModeText.implicitWidth + window.s(12) : window.s(44)
+                        anchors.verticalCenter: logoutBtn.verticalCenter
+                        anchors.right: logoutBtn.left
+                        anchors.rightMargin: window.s(10)
+                        width: themeRow.implicitWidth + window.s(24)
                         height: window.s(44); radius: window.s(14)
-                        color: themeToggleMa.containsMouse ? window.surface1 : "transparent"
-                        border.color: themeToggleMa.containsMouse ? window.surface2 : "transparent"
+                        color: themeToggleMa.containsMouse ? window.surface1 : window.surface0
+                        border.color: themeToggleMa.containsMouse ? (window.themeMode === "light" ? window.yellow : window.mauve) : window.surface1
+                        border.width: 1
                         clip: true
 
                         transform: Translate { y: window.s(-20) * (1.0 - introTop) }
                         opacity: introTop
 
-                        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Behavior on border.color { ColorAnimation { duration: 150 } }
 
                         Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: window.s(13)
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: window.s(10)
+                            id: themeRow
+                            anchors.centerIn: parent
+                            spacing: window.s(8)
 
                             Text {
-                                font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(18)
-                                color: themeToggleMa.containsMouse ? (window.themeMode === "light" ? window.yellow : window.mauve) : window.overlay0
+                                font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(16)
+                                color: window.themeMode === "light" ? window.yellow : window.mauve
                                 text: window.themeMode === "light" ? "󰖨" : "󰖔"
                                 anchors.verticalCenter: parent.verticalCenter
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -945,11 +945,9 @@ Item {
                                 text: window.themeMode === "light" ? "Light" : "Dark"
                                 font.family: "JetBrains Mono"
                                 font.weight: Font.Bold
-                                font.pixelSize: window.s(13)
+                                font.pixelSize: window.s(12)
                                 color: window.text
                                 anchors.verticalCenter: parent.verticalCenter
-                                opacity: themeToggleMa.containsMouse ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 250 } }
                             }
                         }
 
