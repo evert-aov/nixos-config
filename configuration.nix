@@ -478,7 +478,6 @@ in
     grim
     slurp
     satty
-    swappy
     playerctl
     wl-clipboard
     cliphist

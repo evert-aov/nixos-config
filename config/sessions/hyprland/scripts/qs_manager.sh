@@ -153,11 +153,26 @@ handle_wallpaper_prep() {
     ) </dev/null >/dev/null 2>&1 &
 }
 
+stop_bt_scan() {
+    if [ -f "$BT_PID_FILE" ]; then
+        local old_pid
+        old_pid=$(cat "$BT_PID_FILE" 2>/dev/null || true)
+        if [[ -n "$old_pid" ]]; then
+            pkill -TERM -P "$old_pid" 2>/dev/null || true
+            kill "$old_pid" 2>/dev/null || true
+        fi
+        rm -f "$BT_PID_FILE"
+    fi
+}
+
 handle_network_prep() {
+    stop_bt_scan
     echo "" > "$BT_SCAN_LOG"
-    { echo "scan on"; sleep infinity; } | stdbuf -oL bluetoothctl > "$BT_SCAN_LOG" 2>&1 &
+    (
+        timeout 25 bash -c '{ echo "scan on"; sleep 24; echo "scan off"; } | stdbuf -oL bluetoothctl' > "$BT_SCAN_LOG" 2>&1
+    ) </dev/null >/dev/null 2>&1 &
     echo $! > "$BT_PID_FILE"
-    (nmcli device wifi rescan) >/dev/null 2>&1 &
+    (nmcli device wifi rescan) </dev/null >/dev/null 2>&1 &
 }
 
 # -----------------------------------------------------------------------------
@@ -171,11 +186,8 @@ if [[ "$ACTION" == "close" ]]; then
 
     quickshell -p "$SHELL_QML_PATH" ipc call main handleCommand "close" "" "" >/dev/null 2>&1
     if [[ "$TARGET" == "network" || "$TARGET" == "all" || -z "$TARGET" ]]; then
-        if [ -f "$BT_PID_FILE" ]; then
-            kill $(cat "$BT_PID_FILE") 2>/dev/null
-            rm -f "$BT_PID_FILE"
-        fi
-        (bluetoothctl scan off > /dev/null 2>&1) &
+        stop_bt_scan
+        (bluetoothctl scan off > /dev/null 2>&1) </dev/null &
     fi
     exit 0
 fi

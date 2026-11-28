@@ -19,19 +19,14 @@
   };
 
   home.packages = with pkgs; [
-    rofi
     pavucontrol
-    fortune
-    wl-screenrec
     alsa-utils
     awww
-    networkmanager_dmenu
     wl-clipboard
     fd
     qt6.qtmultimedia
     qt6.qt5compat
     qt6.qtwebsockets
-    qt6.qtwebengine
     ripgrep
     gtk3
     cava
