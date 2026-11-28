@@ -9,11 +9,8 @@ Scope {
     Caching {
         id: paths
     }
-    property bool pendingReload: false
     property bool showHelpIcon: ShellSettings.topbarHelpIcon
     property bool isRecording: false
-    property bool updateAvailable: false
-    property bool forceUpdateShow: false
     property int workspaceCount: ShellSettings.workspaceCount
     property string activeWidget: ""
     property bool isDesktop: false
@@ -46,7 +43,6 @@ Scope {
         "artUrl": "",
         "timeStr": ""
     }
-    readonly property bool isSettingsOpen: activeWidget === "settings"
     readonly property string displayArtUrl: musicData.artUrl || ""
     property int artRetries: 0
     readonly property string artRetryKey: (musicData.title || "") + "|" + displayArtUrl
@@ -95,20 +91,6 @@ Scope {
             Quickshell.reload(true);
         }
         function queueReload() {
-            if (!barData.isSettingsOpen) {
-                Quickshell.reload(true);
-            } else {
-                barData.pendingReload = true;
-            }
-        }
-        function toggleUpdate() {
-            barData.forceUpdateShow = !barData.forceUpdateShow;
-        }
-    }
-
-    onIsSettingsOpenChanged: {
-        if (!barData.isSettingsOpen && barData.pendingReload) {
-            barData.pendingReload = false;
             Quickshell.reload(true);
         }
     }
@@ -142,32 +124,10 @@ Scope {
     Process {
         id: recWatcher
         running: true
-        command: ["bash", "-c", "inotifywait -qq -e create,delete,modify,close_write " + paths.getCacheDir("recording") + "/ 2>/dev/null || sleep 2"]
+        command: ["bash", "-c", "mkdir -p " + paths.getCacheDir("recording") + " && exec inotifywait -qq -e create,delete,modify,close_write " + paths.getCacheDir("recording") + "/ 2>/dev/null"]
         onExited: {
             recPoller.running = false;
             recPoller.running = true;
-            running = false;
-            running = true;
-        }
-    }
-    Process {
-        id: updatePoller
-        command: ["bash", "-c", "if [ -f " + paths.getCacheDir("updater") + "/update_pending ]; then echo '1'; else echo '0'; fi"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                barData.updateAvailable = (this.text.trim() === "1");
-            }
-        }
-    }
-
-    Process {
-        id: updateWatcher
-        running: true
-        command: ["bash", "-c", "inotifywait -qq -e create,delete,close_write " + paths.getCacheDir("updater") + "/ 2>/dev/null || sleep 5"]
-        onExited: {
-            updatePoller.running = false;
-            updatePoller.running = true;
             running = false;
             running = true;
         }
@@ -187,7 +147,7 @@ Scope {
     Process {
         id: coffeeWatcher
         running: true
-        command: ["bash", "-c", "mkdir -p " + paths.getRunDir("coffee") + " && inotifywait -qq -e create,delete,modify,close_write " + paths.getRunDir("coffee") + "/ 2>/dev/null || sleep 2"]
+        command: ["bash", "-c", "mkdir -p " + paths.getRunDir("coffee") + " && exec inotifywait -qq -e create,delete,modify,close_write " + paths.getRunDir("coffee") + "/ 2>/dev/null"]
         onExited: {
             coffeePoller.running = false;
             coffeePoller.running = true;

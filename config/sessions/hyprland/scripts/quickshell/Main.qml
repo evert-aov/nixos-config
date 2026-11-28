@@ -133,7 +133,6 @@ PanelWindow {
     }
 
     Component.onCompleted: {
-        Qt.callLater(() => preloadWidget("settings"));
         preloadStaggerTimer.start();
     }
 
@@ -142,8 +141,7 @@ PanelWindow {
         interval: 900
         repeat: false
         onTriggered: {
-            preloadWidget("search");
-            preloadWidget("help");
+            preloadWidget("applauncher");
             preloadWidget("sysmon");
         }
     }

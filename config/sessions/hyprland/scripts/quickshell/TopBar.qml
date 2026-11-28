@@ -50,20 +50,9 @@ Variants {
             readonly property bool showHelpIcon: BarData.showHelpIcon
             readonly property bool isRecording: BarData.isRecording
             
-            readonly property bool updateAvailable: BarData.updateAvailable
-            readonly property bool forceUpdateShow: BarData.forceUpdateShow
-            property bool isUpdateVisible: updateAvailable || forceUpdateShow
-            
             readonly property int workspaceCount: BarData.workspaceCount
             
             readonly property string activeWidget: BarData.activeWidget
-            property bool isSettingsOpen: activeWidget === "settings"
-
-            property real settingsSlideProgress: isSettingsOpen ? 1.0 : 0.0
-            Behavior on settingsSlideProgress { 
-                enabled: barWindow.startupCascadeFinished
-                NumberAnimation { duration: 600; easing.type: Easing.OutExpo } 
-            }
 
             readonly property bool isDesktop: BarData.isDesktop
             readonly property string ethStatus: BarData.ethStatus
@@ -165,10 +154,9 @@ Variants {
                     
                     property bool showLayout: false
                     
-                    opacity: (showLayout && !barWindow.isSettingsOpen) ? 1 : 0
-                    enabled: !barWindow.isSettingsOpen
+                    opacity: showLayout ? 1 : 0
                     
-                    property real targetX: (showLayout && !barWindow.isSettingsOpen) ? 0 : barWindow.s(-200)
+                    property real targetX: showLayout ? 0 : barWindow.s(-200)
                     x: targetX
                     Behavior on x { NumberAnimation { duration: 600; easing.type: Easing.OutExpo } }
                     Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
@@ -247,99 +235,6 @@ Variants {
                                 onClicked: Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/qs_manager.sh toggle applauncher"])
                             }
                         }
-
-                        Rectangle {
-                            property bool isHovered: settingsMouse.containsMouse
-                            color: isHovered ? Qt.rgba(mocha.surface1.r, mocha.surface1.g, mocha.surface1.b, 0.6) : "transparent"
-                            radius: barWindow.s(10)
-                            height: parent.pillHeight; width: barWindow.s(34)
-                            
-                            Behavior on color { ColorAnimation { duration: 200 } }
-                            
-                            Text {
-                                anchors.centerIn: parent
-                                text: ""
-                                font.family: "Iosevka Nerd Font"; font.pixelSize: barWindow.s(22)
-                                color: parent.isHovered ? mocha.blue : mocha.text
-                                Behavior on color { ColorAnimation { duration: 200 } }
-                                scale: parent.isHovered ? 1.15 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutExpo } }
-                            }
-                            MouseArea {
-                                id: settingsMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/qs_manager.sh toggle settings"])
-                            }
-                        }
-
-                        Rectangle {
-                            id: updateButton
-                            property bool isHovered: updateMouse.containsMouse
-                            color: isHovered ? Qt.rgba(mocha.green.r, mocha.green.g, mocha.green.b, 0.15) : "transparent"
-                            radius: barWindow.s(10)
-                            
-                            width: barWindow.isUpdateVisible ? barWindow.s(34) : 0
-                            height: parent.pillHeight
-                            
-                            visible: width > 0 || opacity > 0
-                            opacity: barWindow.isUpdateVisible ? 1.0 : 0.0
-                            clip: false 
-                            
-                            Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
-                            Behavior on opacity { NumberAnimation { duration: 300 } }
-                            Behavior on color { ColorAnimation { duration: 200 } }
-                            
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: parent.width
-                                height: parent.height
-                                radius: parent.radius
-                                color: mocha.green
-                                z: -1
-                                
-                                SequentialAnimation on scale {
-                                    running: barWindow.isUpdateVisible && !updateButton.isHovered
-                                    loops: Animation.Infinite
-                                    NumberAnimation { from: 1.0; to: 1.3; duration: 2000; easing.type: Easing.OutCubic }
-                                }
-                                SequentialAnimation on opacity {
-                                    running: barWindow.isUpdateVisible && !updateButton.isHovered
-                                    loops: Animation.Infinite
-                                    NumberAnimation { from: 0.15; to: 0.0; duration: 2000; easing.type: Easing.OutCubic }
-                                }
-                            }
-                            
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰚰"
-                                font.family: "Iosevka Nerd Font"; font.pixelSize: barWindow.s(22)
-                                color: parent.isHovered ? mocha.text : mocha.green
-                                Behavior on color { ColorAnimation { duration: 200 } }
-                                
-                                rotation: parent.isHovered ? 360 : 0
-                                Behavior on rotation {
-                                    NumberAnimation { 
-                                        duration: 600
-                                        easing.type: Easing.OutBack
-                                    }
-                                }
-
-                                scale: parent.isHovered ? 1.15 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutExpo } }
-                            }
-
-                            MouseArea {
-                                id: updateMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: {
-                                    BarData.updateAvailable = false;
-                                    BarData.forceUpdateShow = false;
-                                    Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/qs_manager.sh toggle updater"]);
-                                }
-                            }
-                        }
                     }
                 }
                 
@@ -354,11 +249,9 @@ Variants {
                     width: workspacesModel.count > 0 ? wsLayout.implicitWidth + barWindow.s(20) : 0
                     
                     property real defaultX: leftContent.x + leftContent.width + barWindow.s(4)
-                    property real settingsX: mediaBox.settingsX - width - (width > 0 ? barWindow.s(4) : 0)
-                                        
-                    x: defaultX + (settingsX - defaultX) * barWindow.settingsSlideProgress
+                    x: defaultX
 
-                    property bool limitActive: barWindow.isSettingsOpen && barWindow.isMediaActive
+                    property bool limitActive: false
 
                     visible: width > 0 || opacity > 0
                     opacity: workspacesModel.count > 0 ? 1 : 0
@@ -489,9 +382,7 @@ Variants {
                     Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
 
                     property real defaultX: workspacesBox.defaultX + workspacesBox.width + (workspacesBox.width > 0 ? barWindow.s(4) : 0)
-                    property real settingsX: centerBox.settingsX - width - (width > 0 ? barWindow.s(4) : 0)
-
-                    x: defaultX + (settingsX - defaultX) * barWindow.settingsSlideProgress
+                    x: defaultX
 
                     visible: width > 0 || opacity > 0
                     opacity: barWindow.isMediaActive ? 1.0 : 0.0
@@ -634,10 +525,9 @@ Variants {
                     
                     property real pureCenter: (parent.width - width) / 2
                     property real minCenterDefaultX: mediaBox.defaultX + mediaBox.width + (mediaBox.width > 0 ? barWindow.s(4) : 0)
-                    property real settingsX: barWindow.width - rightContent.width - width - barWindow.s(4)
                     property real defaultX: Math.max(minCenterDefaultX, pureCenter)
                     
-                    x: defaultX + (settingsX - defaultX) * barWindow.settingsSlideProgress
+                    x: defaultX
                     
                     property bool showLayout: false
                     opacity: showLayout ? 1 : 0

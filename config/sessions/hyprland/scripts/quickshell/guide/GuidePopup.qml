@@ -474,8 +474,7 @@ Item {
                         z: 0
 
                         property int curIdx: root.currentTab
-                        // Index 0 starts at 0. Index 1 starts after Index 0 (44) and Divider (21) = 65
-                        property real targetY: curIdx === 0 ? 0 : root.s(65) + (curIdx - 1) * root.s(44)
+                        property real targetY: Math.max(0, curIdx - 1) * root.s(44)
                         y: targetY
 
                         Behavior on y {
@@ -492,6 +491,7 @@ Item {
                             
                             Column {
                                 width: parent.width
+                                visible: index !== 0
 
                                 Rectangle {
                                     width: parent.width
@@ -548,9 +548,7 @@ Item {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            if (index === 0) {
-                                                Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/qs_manager.sh", "toggle", "settings"]);
-                                            } else {
+                                            if (index !== 0) {
                                                 root.currentTab = index;
                                             }
                                         } 
@@ -559,7 +557,7 @@ Item {
                                 
                                 // Divider natively wrapped to provide spacing
                                 Item {
-                                    visible: index === 0
+                                    visible: false
                                     width: parent.width
                                     height: root.s(21) // 10 top + 1 mid + 10 bot
                                     
@@ -991,8 +989,7 @@ Item {
                         
                         Repeater {
                             model: [ 
-                                { name: "Settings", icon: "", color: "mauve", targetTab: 0, isToggle: true }, 
-                                { name: "Modules", icon: "󰣆", color: "blue", targetTab: 2, isToggle: false } 
+                                { name: "Modules", icon: "󰣆", color: "blue", targetTab: 2 } 
                             ]
                             
                             Rectangle {
@@ -1021,11 +1018,7 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (modelData.isToggle) {
-                                            Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/qs_manager.sh", "toggle", "settings"]);
-                                        } else {
-                                            root.currentTab = modelData.targetTab;
-                                        }
+                                        root.currentTab = modelData.targetTab;
                                     }
                                 }
                             }
