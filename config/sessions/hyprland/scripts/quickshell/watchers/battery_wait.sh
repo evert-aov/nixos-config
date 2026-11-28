@@ -10,6 +10,6 @@ trap 'rm -f "$PIPE"; kill $MONITOR_PID 2>/dev/null; exit 0' EXIT INT TERM
 LC_ALL=C udevadm monitor --subsystem-match=power_supply 2>/dev/null > "$PIPE" &
 MONITOR_PID=$!
 
-# Blocks until udevadm catches a change, OR 30 seconds pass (your failsafe).
+# Blocks until udevadm catches a change, OR 60 seconds pass (your failsafe).
 # Either way, when this line finishes, the trap fires and cleans up perfectly.
-timeout 10 grep -m 1 "change" < "$PIPE" > /dev/null
+timeout 60 grep -m 1 "change" < "$PIPE" > /dev/null
