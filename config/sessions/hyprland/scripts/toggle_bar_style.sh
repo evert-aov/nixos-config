@@ -18,8 +18,11 @@ if os.path.isfile(path):
     except Exception:
         pass
 
-current = data.get("barStyle", "slim")
-nxt = "islands" if current == "slim" else "slim"
+order = ["tbate", "slim", "islands"]
+current = data.get("barStyle", "tbate")
+if current not in order:
+    current = "tbate"
+nxt = order[(order.index(current) + 1) % len(order)]
 data["barStyle"] = nxt
 
 tmp = path + ".tmp"
@@ -31,8 +34,10 @@ print(nxt)
 PY
 )
 
-label="Slim Glass"
-if [[ "$next_style" == "islands" ]]; then
-    label="Classic Islands"
-fi
-notify-send -a "TopBar" -t 1800 "Bar Style" "Switched to $label" 2>/dev/null || true
+case "$next_style" in
+    tbate)   label="TBATE Aether Core" ;;
+    slim)    label="Slim Glass" ;;
+    islands) label="Classic Islands" ;;
+    *)       label="$next_style" ;;
+esac
+notify-send -a "Quickshell" -t 2000 "Shell Style" "Switched to $label" 2>/dev/null || true

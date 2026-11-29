@@ -86,8 +86,12 @@ PanelWindow {
 
         MatugenColors { id: _theme }
 
-        property var blobPalette1: [_theme.mauve, _theme.blue, _theme.peach, _theme.green, _theme.pink]
-        property var blobPalette2: [_theme.sapphire, _theme.teal, _theme.maroon, _theme.yellow, _theme.red]
+        readonly property bool isTbate: ShellSettings.tbateMode
+        readonly property color aetherViolet: "#c084fc"
+        readonly property color relicGold: "#f5c97a"
+
+        property var blobPalette1: isTbate ? [aetherViolet, relicGold, aetherViolet, "#a855f7", relicGold] : [_theme.mauve, _theme.blue, _theme.peach, _theme.green, _theme.pink]
+        property var blobPalette2: isTbate ? [relicGold, aetherViolet, "#7e22ce", relicGold, aetherViolet] : [_theme.sapphire, _theme.teal, _theme.maroon, _theme.yellow, _theme.red]
 
         property real globalOrbitAngle: 0
         NumberAnimation on globalOrbitAngle {
@@ -184,16 +188,42 @@ PanelWindow {
                 Rectangle {
                     id: popupCard
                     anchors.fill: parent
-                    radius: popupWindow.layoutConfig.radius
+                    radius: contentWrapper.isTbate ? (10 * popupWindow.uiScale) : popupWindow.layoutConfig.radius
                     color: Theme.raisedBackground
-                    border.color: _theme.surface1
+                    border.color: contentWrapper.isTbate ? Qt.rgba(0.96, 0.79, 0.48, 0.42) : _theme.surface1
                     border.width: 1
                     clip: true
+
+                    // TBATE Aether-to-Gold left rune accent capsule (inset cleanly inside rounded corners)
+                    Rectangle {
+                        visible: contentWrapper.isTbate
+                        anchors.left: parent.left
+                        anchors.leftMargin: 5 * popupWindow.uiScale
+                        anchors.top: parent.top
+                        anchors.topMargin: 10 * popupWindow.uiScale
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 10 * popupWindow.uiScale
+                        width: 3 * popupWindow.uiScale
+                        radius: 2 * popupWindow.uiScale
+                        z: 2
+                        gradient: Gradient {
+                            orientation: Gradient.Vertical
+                            GradientStop { position: 0.0; color: contentWrapper.aetherViolet }
+                            GradientStop { position: 1.0; color: contentWrapper.relicGold }
+                        }
+                    }
+
+                    TbateBackdrop {
+                        anchors.fill: parent
+                        compact: true
+                        z: 0
+                    }
 
                     property color blob1Color: contentWrapper.blobPalette1[index % 5]
                     property color blob2Color: contentWrapper.blobPalette2[index % 5]
 
                     Rectangle {
+                        visible: !contentWrapper.isTbate
                         width: parent.width * 0.7; height: width; radius: width / 2
                         x: (parent.width / 2 - width / 2) + Math.cos(contentWrapper.globalOrbitAngle * 2 + index) * 60
                         y: (parent.height / 2 - height / 2) + Math.sin(contentWrapper.globalOrbitAngle * 2 + index) * 30
@@ -202,6 +232,7 @@ PanelWindow {
                     }
 
                     Rectangle {
+                        visible: !contentWrapper.isTbate
                         width: parent.width * 0.5; height: width; radius: width / 2
                         x: (parent.width / 2 - width / 2) + Math.sin(contentWrapper.globalOrbitAngle * 1.5 - index) * -50
                         y: (parent.height / 2 - height / 2) + Math.cos(contentWrapper.globalOrbitAngle * 1.5 - index) * -40
@@ -250,14 +281,15 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: popupWindow.layoutConfig.padding
+                        anchors.leftMargin: contentWrapper.isTbate ? (popupWindow.layoutConfig.padding + 6 * popupWindow.uiScale) : popupWindow.layoutConfig.padding
                         spacing: 6 * popupWindow.uiScale
 
                         Text {
-                            text: model.appName || "System"
-                            font.family: "JetBrains Mono"
-                            font.weight: Font.Medium
+                            text: contentWrapper.isTbate ? ("󱐋  " + (model.appName || "Aether")) : (model.appName || "System")
+                            font.family: contentWrapper.isTbate ? "Iosevka Nerd Font" : "JetBrains Mono"
+                            font.weight: contentWrapper.isTbate ? Font.Bold : Font.Medium
                             font.pixelSize: 12 * popupWindow.uiScale
-                            color: _theme.overlay1
+                            color: contentWrapper.isTbate ? contentWrapper.relicGold : _theme.overlay1
                             Layout.fillWidth: true
                         }
 

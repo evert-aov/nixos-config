@@ -490,8 +490,13 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 800; easing.type: Easing.InOutQuad } }
                 }
 
+                TbateBackdrop {
+                    anchors.fill: parent
+                }
+
                 // LAYER 1.5: Flowing Orbits
                 Rectangle {
+                    visible: !ShellSettings.tbateMode
                     width: parent.width * 0.8; height: width; radius: width / 2
                     x: (parent.width / 2 - width / 2) + Math.cos(root.globalOrbitAngle * 2) * root.s(150)
                     y: (parent.height / 2 - height / 2) + Math.sin(root.globalOrbitAngle * 2) * root.s(100)
@@ -504,6 +509,7 @@ Item {
                 }
                 
                 Rectangle {
+                    visible: !ShellSettings.tbateMode
                     width: parent.width * 0.9; height: width; radius: width / 2
                     x: (parent.width / 2 - width / 2) + Math.sin(root.globalOrbitAngle * 1.5) * root.s(-150)
                     y: (parent.height / 2 - height / 2) + Math.cos(root.globalOrbitAngle * 1.5) * root.s(-100)

@@ -12,5 +12,7 @@ ShellRoot {
     Main {}
     TopBar {}
     TopBarSlim {}
+    TopBarTbate {}
+    TbateLightning {}
     Floating {}
 }

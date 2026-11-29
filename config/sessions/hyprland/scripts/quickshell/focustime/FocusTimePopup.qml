@@ -517,7 +517,12 @@ Item {
             border.width: 1
             clip: true
 
+            TbateBackdrop {
+                anchors.fill: parent
+            }
+
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 1.2; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.cos(window.globalOrbitAngle * 2) * window.s(150)
                 y: (parent.height / 2 - height / 2) + Math.sin(window.globalOrbitAngle * 2) * window.s(100)
@@ -525,6 +530,7 @@ Item {
                 color: window.mauve
             }
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 1.1; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.sin(window.globalOrbitAngle * 1.5) * window.s(-150)
                 y: (parent.height / 2 - height / 2) + Math.cos(window.globalOrbitAngle * 1.5) * window.s(-100)

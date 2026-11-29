@@ -7,7 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 
 Variants {
-    model: (!ShellSettings.zenMode && ShellSettings.barStyle !== "islands") ? Quickshell.screens : []
+    model: (!ShellSettings.zenMode && ShellSettings.barStyle === "slim") ? Quickshell.screens : []
 
     delegate: Component {
         PanelWindow {

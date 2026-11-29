@@ -97,6 +97,18 @@ Item {
     property string displayTone: "normal"
     property string themeMode: "dark"
     property int batThreshold: 80
+    readonly property bool isTbate: ShellSettings.tbateMode
+    readonly property color aetherViolet: "#c084fc"
+    readonly property color relicGold: "#f5c97a"
+
+    readonly property string tbateCoreStage: {
+        if (isCharging) return "ABSORBING AETHER";
+        if (batCapacity >= 90) return "AETHER CORE · LAYER III";
+        if (batCapacity >= 65) return "AETHER CORE · LAYER II";
+        if (batCapacity >= 35) return "AETHER CORE · LAYER I";
+        if (batCapacity >= 15) return "CORE DEPLETING";
+        return "CORE FRACTURED";
+    }
     
     property int upHours: 0
     property int upMins: 0
@@ -353,8 +365,14 @@ Item {
             border.width: 1
             clip: true
 
+            // TBATE Aether Godrune Sigil & Motes (replaces orbiting circles in TBATE mode)
+            TbateBackdrop {
+                anchors.fill: parent
+            }
+
             // Rotating Background Blobs - Spanning across the whole widget natively
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 0.8; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.cos(window.globalOrbitAngle * 2) * window.s(150)
                 y: (parent.height / 2 - height / 2) + Math.sin(window.globalOrbitAngle * 2) * window.s(100)
@@ -364,6 +382,7 @@ Item {
             }
             
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 0.9; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.sin(window.globalOrbitAngle * 1.5) * window.s(-150)
                 y: (parent.height / 2 - height / 2) + Math.cos(window.globalOrbitAngle * 1.5) * window.s(-100)
@@ -398,11 +417,11 @@ Item {
                             opacity: introTop
 
                             Text {
-                                text: "Notifications"
-                                font.family: "JetBrains Mono"
+                                text: window.isTbate ? "󱐋 Relic Echoes" : "Notifications"
+                                font.family: window.isTbate ? "Iosevka Nerd Font" : "JetBrains Mono"
                                 font.weight: Font.Black
                                 font.pixelSize: window.s(18)
-                                color: window.text
+                                color: window.isTbate ? window.relicGold : window.text
                             }
 
                             Item { Layout.fillWidth: true } // Spacer
@@ -470,7 +489,7 @@ Item {
                             font.weight: Font.Medium
                             font.pixelSize: window.s(14)
                             color: window.overlay0
-                            text: "You're all caught up."
+                            text: window.isTbate ? "The Relictombs are silent." : "You're all caught up."
                             visible: !notifModel || notifModel.count === 0
                             opacity: introNotifs
                         }
@@ -1295,13 +1314,15 @@ Item {
                                         Layout.alignment: Qt.AlignHCenter
                                         font.family: "JetBrains Mono"
                                         font.weight: Font.Bold
-                                        font.pixelSize: window.s(13)
+                                        font.pixelSize: window.isTbate ? window.s(11) : window.s(13)
                                         
-                                        color: window.isCharging 
-                                                ? Qt.tint(window.green, Qt.rgba(1, 1, 1, parent.textPulse * 0.4)) 
-                                                : (centralCore.isDangerState ? Qt.tint(window.red, Qt.rgba(1, 1, 1, parent.textPulse * 0.3)) : window.subtext0)
+                                        color: window.isTbate
+                                                ? (window.isCharging || window.batCapacity >= 90 ? window.relicGold : (centralCore.isDangerState ? window.red : window.aetherViolet))
+                                                : (window.isCharging 
+                                                    ? Qt.tint(window.green, Qt.rgba(1, 1, 1, parent.textPulse * 0.4)) 
+                                                    : (centralCore.isDangerState ? Qt.tint(window.red, Qt.rgba(1, 1, 1, parent.textPulse * 0.3)) : window.subtext0))
                                         
-                                        text: window.batStatus.toUpperCase()
+                                        text: window.isTbate ? window.tbateCoreStage : window.batStatus.toUpperCase()
                                         Behavior on color { ColorAnimation { duration: 300 } }
                                     }
                                 }
@@ -1729,10 +1750,10 @@ Item {
 
                                     Repeater {
                                         model: ListModel {
-                                            ListElement { name: "normal"; icon: "󰖨"; label: "Norm" }
-                                            ListElement { name: "cool"; icon: "󰜗"; label: "Cool" }
-                                            ListElement { name: "read"; icon: "󰂺"; label: "Read" }
-                                            ListElement { name: "night"; icon: "󰖔"; label: "Night" }
+                                            ListElement { name: "normal"; icon: "󰖨"; label: "Norm"; tbateLabel: "Pure" }
+                                            ListElement { name: "cool"; icon: "󰜗"; label: "Cool"; tbateLabel: "Frost" }
+                                            ListElement { name: "read"; icon: "󰂺"; label: "Read"; tbateLabel: "Tome" }
+                                            ListElement { name: "night"; icon: "󰖔"; label: "Night"; tbateLabel: "Void" }
                                         }
 
                                         delegate: Item {
@@ -1751,7 +1772,7 @@ Item {
                                                 Text {
                                                     font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.s(11)
                                                     color: window.displayTone === name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
-                                                    text: label
+                                                    text: window.isTbate ? tbateLabel : label
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                             }
@@ -1808,9 +1829,9 @@ Item {
                                     
                                     Repeater {
                                         model: ListModel {
-                                            ListElement { name: "performance"; icon: "󰓅"; label: "Perform" } 
-                                            ListElement { name: "balanced"; icon: "󰗑"; label: "Balance" }   
-                                            ListElement { name: "power-saver"; icon: "󰌪"; label: "Saver" } 
+                                            ListElement { name: "performance"; icon: "󰓅"; tbateIcon: "󱐋"; label: "Perform"; tbateLabel: "Realmheart" }
+                                            ListElement { name: "balanced"; icon: "󰗑"; tbateIcon: "󰓥"; label: "Balance"; tbateLabel: "God Step" }
+                                            ListElement { name: "power-saver"; icon: "󰌪"; tbateIcon: "󰋙"; label: "Saver"; tbateLabel: "Dormant" }
                                         }
                                         
                                         delegate: Item {
@@ -1819,17 +1840,17 @@ Item {
                                             
                                             RowLayout {
                                                 anchors.centerIn: parent
-                                                spacing: window.s(8)
+                                                spacing: window.s(6)
                                                 Text {
-                                                    font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(18)
+                                                    font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(17)
                                                     color: window.powerProfile === name ? window.crust : (profileMa.containsMouse ? window.text : window.subtext0)
-                                                    text: icon
+                                                    text: window.isTbate ? tbateIcon : icon
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                                 Text {
-                                                    font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.s(13)
+                                                    font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.isTbate ? window.s(11) : window.s(13)
                                                     color: window.powerProfile === name ? window.crust : (profileMa.containsMouse ? window.text : window.subtext0)
-                                                    text: label
+                                                    text: window.isTbate ? tbateLabel : label
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                             }

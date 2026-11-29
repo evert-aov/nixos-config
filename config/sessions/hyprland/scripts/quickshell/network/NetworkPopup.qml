@@ -846,6 +846,10 @@ Item {
             border.width: 1
             clip: true
             
+            TbateBackdrop {
+                anchors.fill: parent
+            }
+            
             Rectangle {
                 width: parent.width * 0.8; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.cos(window.globalOrbitAngle * 2) * window.s(150)
@@ -854,7 +858,7 @@ Item {
                 color: window.currentConn ? window.activeColor : window.surface2
                 Behavior on color { ColorAnimation { duration: 1000 } }
                 Behavior on opacity { NumberAnimation { duration: 1000 } }
-                visible: opacity > 0.01
+                visible: !ShellSettings.tbateMode && opacity > 0.01
             }
             
             Rectangle {
@@ -865,7 +869,7 @@ Item {
                 color: window.currentConn ? window.activeGradientSecondary : window.surface1
                 Behavior on color { ColorAnimation { duration: 1000 } }
                 Behavior on opacity { NumberAnimation { duration: 1000 } }
-                visible: opacity > 0.01
+                visible: !ShellSettings.tbateMode && opacity > 0.01
             }
 
             Item {

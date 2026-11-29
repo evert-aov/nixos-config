@@ -45,8 +45,12 @@ Item {
     readonly property color sapphire: _theme.sapphire
     readonly property color blue: _theme.blue
 
-    readonly property color accentColor: sapphire
-    readonly property color accentColor2: blue
+    readonly property bool isTbate: ShellSettings.tbateMode
+    readonly property color aetherViolet: "#c084fc"
+    readonly property color relicGold: "#f5c97a"
+
+    readonly property color accentColor: isTbate ? aetherViolet : sapphire
+    readonly property color accentColor2: isTbate ? relicGold : blue
 
     property real introMain: 0
     property real globalOrbitAngle: 0
@@ -82,13 +86,18 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: s(20)
+            radius: isTbate ? s(14) : s(20)
             color: Theme.panelBackground
-            border.color: surface0
+            border.color: isTbate ? Qt.rgba(0.96, 0.79, 0.48, 0.36) : surface0
             border.width: 1
             clip: true
 
+            TbateBackdrop {
+                anchors.fill: parent
+            }
+
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 0.8; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.cos(globalOrbitAngle * 2) * s(150)
                 y: (parent.height / 2 - height / 2) + Math.sin(globalOrbitAngle * 2) * s(100)
@@ -97,6 +106,7 @@ Item {
             }
 
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 0.9; height: width; radius: width / 2
                 x: (parent.width / 2 - width / 2) + Math.sin(globalOrbitAngle * 1.5) * s(-150)
                 y: (parent.height / 2 - height / 2) + Math.cos(globalOrbitAngle * 1.5) * s(-100)
@@ -184,28 +194,28 @@ Item {
                                         spacing: s(4)
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            Layout.alignment: Qt.AlignHCenter
                                             font.family: "Iosevka Nerd Font"
                                             font.pixelSize: s(28)
-                                            color: text
-                                            text: "󰘚"
+                                            color: isTbate ? aetherViolet : text
+                                            text: isTbate ? "󰯊" : "󰘚"
                                         }
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            Layout.alignment: Qt.AlignHCenter
                                             font.family: "JetBrains Mono"
                                             font.weight: Font.Black
                                             font.pixelSize: s(28)
-                                            color: SysData.cpu > 80 ? red : (SysData.cpu > 60 ? yellow : mauve)
+                                            color: SysData.cpu > 80 ? red : (SysData.cpu > 60 ? (isTbate ? relicGold : yellow) : (isTbate ? aetherViolet : mauve))
                                             text: SysData.cpu + "%"
                                         }
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            Layout.alignment: Qt.AlignHCenter
                                             font.family: "JetBrains Mono"
-                                            font.pixelSize: s(14)
-                                            color: overlay0
-                                            text: SysData.temp + "°C"
+                                            font.pixelSize: s(13)
+                                            color: isTbate ? relicGold : overlay0
+                                            text: isTbate ? ("CORE · " + SysData.temp + "°C") : (SysData.temp + "°C")
                                         }
                                     }
                                 }
@@ -220,8 +230,8 @@ Item {
                                     font.family: "JetBrains Mono"
                                     font.weight: Font.Bold
                                     font.pixelSize: s(11)
-                                    color: overlay0
-                                    text: "PER-CORE"
+                                    color: isTbate ? relicGold : overlay0
+                                    text: isTbate ? "REALMHEART · CHANNELS" : "PER-CORE"
                                 }
 
                                 Repeater {
@@ -339,28 +349,28 @@ Item {
                                         spacing: s(4)
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            Layout.alignment: Qt.AlignHCenter
                                             font.family: "Iosevka Nerd Font"
                                             font.pixelSize: s(28)
-                                            color: text
+                                            color: isTbate ? relicGold : text
                                             text: "󰍛"
                                         }
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            Layout.alignment: Qt.AlignHCenter
                                             font.family: "JetBrains Mono"
                                             font.weight: Font.Black
                                             font.pixelSize: s(28)
-                                            color: SysData.ramPercent > 80 ? red : (SysData.ramPercent > 60 ? yellow : green)
+                                            color: SysData.ramPercent > 80 ? red : (SysData.ramPercent > 60 ? yellow : (isTbate ? relicGold : green))
                                             text: SysData.ramPercent + "%"
                                         }
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            Layout.alignment: Qt.AlignHCenter
                                             font.family: "JetBrains Mono"
-                                            font.pixelSize: s(14)
-                                            color: overlay0
-                                            text: SysData.ramGb.toFixed(1) + " GB"
+                                            font.pixelSize: s(13)
+                                            color: isTbate ? aetherViolet : overlay0
+                                            text: isTbate ? ("POOL · " + SysData.ramGb.toFixed(1) + " GB") : (SysData.ramGb.toFixed(1) + " GB")
                                         }
                                     }
                                 }
@@ -394,8 +404,8 @@ Item {
                                     Text {
                                         font.family: "JetBrains Mono"
                                         font.pixelSize: s(11)
-                                        color: overlay0
-                                        text: "Total:"
+                                        color: isTbate ? relicGold : overlay0
+                                        text: isTbate ? "Aether Pool:" : "Total:"
                                     }
 
                                     Text {
@@ -434,9 +444,9 @@ Item {
                             Layout.fillWidth: true
                             font.family: "JetBrains Mono"
                             font.pixelSize: s(11)
-                            color: overlay0
+                            color: isTbate ? relicGold : overlay0
                             horizontalAlignment: Text.AlignRight
-                            text: "󰋁  " + (SysData.cpu > 60 ? "Heavy load" : "Idle")
+                            text: isTbate ? ("󱐋  " + (SysData.cpu > 60 ? "Aether Surge" : "Core Calm")) : ("󰋁  " + (SysData.cpu > 60 ? "Heavy load" : "Idle"))
                         }
                     }
                 }

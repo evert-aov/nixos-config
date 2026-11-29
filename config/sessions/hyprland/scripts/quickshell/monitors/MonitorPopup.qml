@@ -521,7 +521,12 @@ Item {
             border.width: 1
             clip: true
 
+            TbateBackdrop {
+                anchors.fill: parent
+            }
+
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 0.8
                 height: width
                 radius: width / 2
@@ -532,6 +537,7 @@ Item {
                 Behavior on color { ColorAnimation { duration: 1000 } }
             }
             Rectangle {
+                visible: !ShellSettings.tbateMode
                 width: parent.width * 0.9
                 height: width
                 radius: width / 2

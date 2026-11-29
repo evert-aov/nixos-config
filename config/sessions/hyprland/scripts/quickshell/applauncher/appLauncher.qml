@@ -98,7 +98,15 @@ Item {
         return null;
     }
 
-    readonly property var sectionDefs: [
+    readonly property bool isTbate: ShellSettings.tbateMode
+    readonly property color aetherViolet: "#c084fc"
+    readonly property color relicGold: "#f5c97a"
+
+    readonly property var sectionDefs: isTbate ? [
+        { id: "apps",     glyph: "󱐋", label: "Relics", placeholder: "Ascend: search relics & apps..." },
+        { id: "files",    glyph: "󰉋", label: "Zones",  placeholder: "Explore Relictomb zones..." },
+        { id: "terminal", glyph: "󰆍", label: "Chant",  placeholder: "Cast command in terminal..." }
+    ] : [
         { id: "apps",     glyph: "󰀻", label: "Apps",      placeholder: "Search apps..." },
         { id: "files",    glyph: "󰉋", label: "Directory", placeholder: "Filter directory..." },
         { id: "terminal", glyph: "󰆍", label: "Terminal",  placeholder: "Run command in terminal..." }
@@ -845,7 +853,9 @@ Item {
             radius: cardRoot.radius
             color: "transparent"
             border.width: 2
-            border.color: Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.65)
+            border.color: window.isTbate
+                ? Qt.rgba(0.96, 0.79, 0.48, 0.65)
+                : Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.65)
             z: 20
         }
     }

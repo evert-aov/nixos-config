@@ -7,7 +7,8 @@ Scope {
     readonly property real uiScale: Number(values.uiScale) > 0 ? Number(values.uiScale) : 1.0
     readonly property int workspaceCount: Number(values.workspaceCount) > 0 ? Math.floor(Number(values.workspaceCount)) : 8
     readonly property bool topbarHelpIcon: values.topbarHelpIcon !== false
-    readonly property string barStyle: (values.barStyle === "islands" || values.barStyle === "slim") ? values.barStyle : "slim"
+    readonly property string barStyle: (values.barStyle === "tbate" || values.barStyle === "islands" || values.barStyle === "slim") ? values.barStyle : "tbate"
+    readonly property bool tbateMode: barStyle === "tbate"
     readonly property bool noGaps: values.noGaps === true
     readonly property bool zenMode: values.zenMode === true
     WatchedJson {
