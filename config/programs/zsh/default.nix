@@ -16,25 +16,46 @@
     shellAliases = {
       edit = "sudo -E nvim -n";
       gitavail = "ssh-add $HOME/Documents/Важное/recovery_keys/GitHub/github_remote_keys/key";
-      update = "sudo nixos-rebuild switch --flake /home/evert/nixos-configuration";
+      update = "/home/evert/nixos-configuration/deploy.sh";
       stop = "shutdown now";
       edconf = "sudo -E nvim /home/evert/nixos-configuration/configuration.nix";
-      out = "loginctl terminate-user evert";  
-    };
-    
-    
-    oh-my-zsh = {
-        enable = true;
-        plugins = [
-          "git"                
-        ];
-        theme = "robbyrussell";
-      };
+      out = "loginctl terminate-user evert";
+      ls = "eza --icons --group-directories-first";
+      ll = "eza -la --icons --group-directories-first";
+      lt = "eza --tree --level=2 --icons --group-directories-first";
+      cat = "bat --paging=never";
     };
 
-  home.sessionVariables = {
-      hypr = "/home/evert/nixos-configuration/config/sessions/hyprland/";  
-      programs = "/home/evert/nixos-configuration/config/programs";
+    oh-my-zsh = {
+      enable = true;
+      plugins = [
+        "git"
+      ];
+      theme = "robbyrussell";
     };
+  };
+
+  home.packages = with pkgs; [
+    eza
+    bat
+    delta
+  ];
+
+  programs.zoxide = {
+    enable = true;
+    enableZshIntegration = true;
+  };
+
+  programs.direnv = {
+    enable = true;
+    enableZshIntegration = true;
+    nix-direnv.enable = true;
+  };
+
+  home.sessionVariables = {
+    hypr = "/home/evert/nixos-configuration/config/sessions/hyprland/";
+    programs = "/home/evert/nixos-configuration/config/programs";
+    GIT_PAGER = "delta";
+  };
 
 }

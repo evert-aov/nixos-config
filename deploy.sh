@@ -77,6 +77,10 @@ HMF=$(nix build --impure --no-write-lock-file --no-link --print-out-paths \
 check_shell_files "$HMF/.config/hypr/scripts/quickshell"
 [[ -x "$SYSTEM/sw/bin/database-backup" ]]
 [[ -f "$SYSTEM/etc/systemd/system/database-backup.timer" ]]
+if [[ -e /run/current-system && "$SYSTEM" != "$(readlink -f /run/current-system)" ]] && command -v nvd >/dev/null 2>&1; then
+    echo "Cambios de paquetes respecto al sistema actual:"
+    nvd diff /run/current-system "$SYSTEM" || true
+fi
 if [[ "$MODE" == --build ]]; then
     echo "Construcción verificada: $SYSTEM"
     echo "No se activó el sistema."

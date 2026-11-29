@@ -280,6 +280,16 @@ in
   services.flatpak.enable = true;
   services.power-profiles-daemon.enable = true;
 
+  # ThinkPad E14: permisos en umbrales de carga BAT0 + cambio automático de perfil AC/Batería
+  services.udev.extraRules = ''
+    ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="BAT0", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys/class/power_supply/BAT0/charge_control_start_threshold /sys/class/power_supply/BAT0/charge_control_end_threshold", RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys/class/power_supply/BAT0/charge_control_start_threshold /sys/class/power_supply/BAT0/charge_control_end_threshold"
+    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", RUN+="${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver"
+    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="1", RUN+="${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced"
+  '';
+
+  # Puente Android (portapapeles, archivos, notificaciones y puertos 1714-1764)
+  programs.kdeconnect.enable = true;
+
   programs.firefox.enable = true;
   programs.vscode.enable = true;
   programs.dconf.enable = true;
@@ -470,6 +480,7 @@ in
     # ---- Base & Essentials ----
     wget
     git
+    nvd
     killall
     fastfetch
     jq
