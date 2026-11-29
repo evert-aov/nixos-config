@@ -96,6 +96,7 @@ Item {
     property string powerProfile: "balanced"
     property string displayTone: "normal"
     property string themeMode: "dark"
+    property int batThreshold: 80
     
     property int upHours: 0
     property int upMins: 0
@@ -204,7 +205,8 @@ Item {
             "wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{print int($2*100), ($3==\"[MUTED]\"?\"off\":\"on\")}' || echo '0 on'; " +
             "brightnessctl -m 2>/dev/null | awk -F, '{print substr($4, 1, length($4)-1)}' || echo '0'; " +
             "cat ~/.cache/quickshell/display_tone 2>/dev/null || echo 'normal'; " +
-            "cat ~/.cache/quickshell/theme-mode 2>/dev/null || echo 'dark'"
+            "cat ~/.cache/quickshell/theme-mode 2>/dev/null || echo 'dark'; " +
+            "cat /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null || echo '100'"
         ]
         running: true
         stdout: StdioCollector {
@@ -238,6 +240,9 @@ Item {
                     }
                     if (lines.length >= 8 && lines[7].trim() !== "") {
                         window.themeMode = lines[7].trim();
+                    }
+                    if (lines.length >= 9 && lines[8].trim() !== "") {
+                        window.batThreshold = parseInt(lines[8].trim()) || 100;
                     }
                 }
             }
@@ -903,6 +908,60 @@ Item {
                                     text: "MIN"; font.pixelSize: window.s(8); font.family: "JetBrains Mono"; font.weight: Font.Bold
                                     color: window.subtext0; anchors.horizontalCenter: parent.horizontalCenter 
                                 }
+                            }
+                        }
+                    }
+
+                    // ThinkPad Battery Care toggle pill (80% Care <-> 100% Travel)
+                    Rectangle {
+                        id: batCareBtn
+                        z: 10
+                        anchors.verticalCenter: themeToggleBtn.verticalCenter
+                        anchors.right: themeToggleBtn.left
+                        anchors.rightMargin: window.s(8)
+                        width: batCareRow.implicitWidth + window.s(20)
+                        height: window.s(44); radius: window.s(14)
+                        property bool isCareMode: window.batThreshold <= 85
+                        color: batCareMa.containsMouse ? window.surface1 : window.surface0
+                        border.color: batCareMa.containsMouse ? (isCareMode ? window.green : window.blue) : window.surface1
+                        border.width: 1
+                        clip: true
+
+                        transform: Translate { y: window.s(-20) * (1.0 - introTop) }
+                        opacity: introTop
+
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                        Row {
+                            id: batCareRow
+                            anchors.centerIn: parent
+                            spacing: window.s(6)
+
+                            Text {
+                                font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(15)
+                                color: batCareBtn.isCareMode ? window.green : window.blue
+                                text: batCareBtn.isCareMode ? "󰂄" : "󰁹"
+                                anchors.verticalCenter: parent.verticalCenter
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                            }
+
+                            Text {
+                                text: batCareBtn.isCareMode ? "80%" : "100%"
+                                font.family: "JetBrains Mono"
+                                font.weight: Font.Bold
+                                font.pixelSize: window.s(12)
+                                color: window.text
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: batCareMa
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                window.batThreshold = batCareBtn.isCareMode ? 100 : 80;
+                                Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/battery_threshold.sh toggle"]);
                             }
                         }
                     }

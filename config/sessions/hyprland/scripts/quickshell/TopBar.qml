@@ -7,7 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 
 Variants {
-    model: ShellSettings.barStyle === "islands" ? Quickshell.screens : []
+    model: (!ShellSettings.zenMode && ShellSettings.barStyle === "islands") ? Quickshell.screens : []
 
     delegate: Component {
         PanelWindow {
@@ -37,9 +37,11 @@ Variants {
             }
 
             property int barHeight: s(48)
+            readonly property bool isFlush: ShellSettings.noGaps
+            readonly property int boxRadius: isFlush ? 0 : s(10)
 
             height: barHeight
-            margins { top: s(8); bottom: 0; left: s(4); right: s(4) }
+            margins { top: isFlush ? 0 : s(8); bottom: 0; left: isFlush ? 0 : s(4); right: isFlush ? 0 : s(4) }
             exclusiveZone: barHeight 
             color: "transparent"
 
@@ -147,7 +149,7 @@ Variants {
                     height: barWindow.barHeight
 
                     color: Theme.barBackground
-                    radius: barWindow.s(14)
+                    radius: barWindow.boxRadius
                     border.width: 1
                     border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.08)
                     clip: true
@@ -295,7 +297,7 @@ Variants {
                 Rectangle {
                     id: workspacesBox
                     color: Theme.barBackground
-                    radius: barWindow.s(14); border.width: 1; border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.05)
+                    radius: barWindow.boxRadius; border.width: 1; border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.05)
                     height: barWindow.barHeight
                     y: (parent.height - barWindow.barHeight) / 2
                     clip: true
@@ -427,7 +429,7 @@ Variants {
                 Rectangle {
                     id: mediaBox
                     color: Theme.barBackground
-                    radius: barWindow.s(14); border.width: 1; border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.05)
+                    radius: barWindow.boxRadius; border.width: 1; border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.05)
                     y: (parent.height - barWindow.barHeight) / 2
                     height: barWindow.barHeight
                     clip: true 
@@ -569,7 +571,7 @@ Variants {
                     id: centerBox
                     property bool isHovered: centerMouse.containsMouse || coffeeMouse.containsMouse
                     color: isHovered ? Qt.alpha(mocha.surface1, Theme.raisedOpacity) : Theme.barBackground
-                    radius: barWindow.s(14); border.width: 1; border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, isHovered ? 0.15 : 0.05)
+                    radius: barWindow.boxRadius; border.width: 1; border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, isHovered ? 0.15 : 0.05)
                     
                     y: (parent.height - barWindow.barHeight) / 2
                     height: barWindow.barHeight
@@ -710,7 +712,7 @@ Variants {
 
                     Rectangle {
                         height: barWindow.barHeight
-                        radius: barWindow.s(14)
+                        radius: barWindow.boxRadius
                         border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.08)
                         border.width: 1
                         color: Theme.barBackground
@@ -805,7 +807,7 @@ Variants {
 
                     Rectangle {
                         height: barWindow.barHeight
-                        radius: barWindow.s(14)
+                        radius: barWindow.boxRadius
                         border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, 0.08)
                         border.width: 1
                         color: Theme.barBackground
@@ -1122,7 +1124,7 @@ Variants {
                         property bool isHovered: recMouse.containsMouse
                         
                         color: isHovered ? Qt.alpha(mocha.surface1, Theme.raisedOpacity) : Theme.barBackground
-                        radius: barWindow.s(14)
+                        radius: barWindow.boxRadius
                         border.width: 1
                         border.color: Qt.rgba(mocha.text.r, mocha.text.g, mocha.text.b, isHovered ? 0.15 : 0.05)
 

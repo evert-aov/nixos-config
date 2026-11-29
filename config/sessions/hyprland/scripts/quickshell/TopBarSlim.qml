@@ -7,7 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 
 Variants {
-    model: ShellSettings.barStyle !== "islands" ? Quickshell.screens : []
+    model: (!ShellSettings.zenMode && ShellSettings.barStyle !== "islands") ? Quickshell.screens : []
 
     delegate: Component {
         PanelWindow {
@@ -31,15 +31,19 @@ Variants {
             }
 
             property int barHeight: s(34)
+            readonly property bool isFlush: ShellSettings.noGaps
+            readonly property int outerRadius: isFlush ? 0 : s(8)
+            readonly property int pillRadius: isFlush ? s(4) : s(6)
+            readonly property int itemRadius: isFlush ? s(3) : s(5)
 
             implicitHeight: barHeight
             margins {
-                top: s(6)
+                top: isFlush ? 0 : s(6)
                 bottom: 0
-                left: s(10)
-                right: s(10)
+                left: isFlush ? 0 : s(10)
+                right: isFlush ? 0 : s(10)
             }
-            exclusiveZone: barHeight + s(4)
+            exclusiveZone: isFlush ? barHeight : (barHeight + s(4))
             color: "transparent"
 
             MatugenColors {
@@ -108,15 +112,16 @@ Variants {
             Rectangle {
                 id: mainBar
                 anchors.fill: parent
-                radius: height / 2
+                radius: barWindow.outerRadius
                 color: barWindow.outerGlass
-                border.width: 1
+                border.width: barWindow.isFlush ? 0 : 1
                 border.color: barWindow.outerBorder
                 opacity: barWindow.introOpacity
                 clip: true
 
-                // Subtle top glass sheen
+                // Subtle top glass sheen (floating mode)
                 Rectangle {
+                    visible: !barWindow.isFlush
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -124,6 +129,16 @@ Variants {
                     anchors.leftMargin: parent.radius
                     anchors.rightMargin: parent.radius
                     color: Qt.rgba(1, 1, 1, 0.12)
+                }
+
+                // Clean bottom hairline border when flush against tiled windows
+                Rectangle {
+                    visible: barWindow.isFlush
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 1
+                    color: barWindow.outerBorder
                 }
 
                 // =============================================================
@@ -140,7 +155,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: actionsRow.implicitWidth + barWindow.s(12)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -152,7 +167,7 @@ Variants {
 
                             // NixOS / App Launcher
                             Rectangle {
-                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: nixMa.containsMouse ? barWindow.innerPillHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -169,7 +184,7 @@ Variants {
 
                             // Wallpaper Picker
                             Rectangle {
-                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: wpMa.containsMouse ? barWindow.innerPillHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -186,7 +201,7 @@ Variants {
 
                             // Guide / Shortcuts
                             Rectangle {
-                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: guideMa.containsMouse ? barWindow.innerPillHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -203,7 +218,7 @@ Variants {
 
                             // Switch Bar Style (Slim <-> Islands)
                             Rectangle {
-                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: styleMa.containsMouse ? barWindow.innerPillHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -220,7 +235,7 @@ Variants {
 
                             // Toggle Window Gaps / Padding (Flush Tiling <-> Standard Gaps)
                             Rectangle {
-                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: ShellSettings.noGaps
                                     ? Qt.rgba(mocha.mauve.r, mocha.mauve.g, mocha.mauve.b, 0.25)
                                     : (gapsMa.containsMouse ? barWindow.innerPillHover : "transparent")
@@ -244,7 +259,7 @@ Variants {
                         height: barWindow.s(24)
                         width: workspacesModel.count > 0 ? wsRow.implicitWidth + barWindow.s(10) : 0
                         visible: workspacesModel.count > 0
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -264,7 +279,7 @@ Variants {
 
                                     width: isActive ? barWindow.s(22) : barWindow.s(18)
                                     height: barWindow.s(18)
-                                    radius: height / 2
+                                    radius: barWindow.pillRadius
                                     color: isActive
                                         ? mocha.mauve
                                         : (isHovered
@@ -298,7 +313,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: mediaCtrlRow.implicitWidth + barWindow.s(14)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -352,7 +367,7 @@ Variants {
                         visible: barWindow.isMediaActive
                         height: barWindow.s(24)
                         width: Math.min(mediaTrackRow.implicitWidth + barWindow.s(18), barWindow.s(240))
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: mediaPillMa.containsMouse ? barWindow.innerPillHover : Qt.rgba(mocha.crust.r, mocha.crust.g, mocha.crust.b, 0.62)
                         border.width: 1
                         border.color: barWindow.isPlaying ? Qt.rgba(mocha.green.r, mocha.green.g, mocha.green.b, 0.45) : barWindow.innerBorder
@@ -390,7 +405,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: clockRow.implicitWidth + barWindow.s(18)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: clockMa.containsMouse ? barWindow.innerPillHover : barWindow.innerPill
                         border.width: 1
                         border.color: clockMa.containsMouse ? Qt.rgba(mocha.mauve.r, mocha.mauve.g, mocha.mauve.b, 0.45) : barWindow.innerBorder
@@ -426,7 +441,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: weatherRow.implicitWidth + barWindow.s(16)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: weatherMa.containsMouse ? barWindow.innerPillHover : barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -482,7 +497,7 @@ Variants {
                         visible: barWindow.isPlaying
                         height: barWindow.s(24)
                         width: barWindow.s(36)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -539,7 +554,7 @@ Variants {
                         visible: barWindow.isRecording
                         height: barWindow.s(24)
                         width: recRow.implicitWidth + barWindow.s(14)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: Qt.rgba(mocha.red.r, mocha.red.g, mocha.red.b, 0.25)
                         border.width: 1
                         border.color: mocha.red
@@ -569,7 +584,7 @@ Variants {
                         visible: trayRepeater.count > 0
                         height: barWindow.s(24)
                         width: trayRow.implicitWidth + barWindow.s(14)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -624,7 +639,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: sysRow.implicitWidth + barWindow.s(16)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: sysSlimMa.containsMouse ? barWindow.innerPillHover : barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -650,7 +665,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: hwRow.implicitWidth + barWindow.s(16)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -760,7 +775,7 @@ Variants {
                     Rectangle {
                         height: barWindow.s(24)
                         width: powerRow.implicitWidth + barWindow.s(12)
-                        radius: height / 2
+                        radius: barWindow.pillRadius
                         color: barWindow.innerPill
                         border.width: 1
                         border.color: barWindow.innerBorder
@@ -771,7 +786,7 @@ Variants {
                             spacing: barWindow.s(6)
 
                             Rectangle {
-                                width: barWindow.s(20); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(20); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: lockSlimMa.containsMouse ? barWindow.innerPillHover : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -786,7 +801,7 @@ Variants {
                             }
 
                             Rectangle {
-                                width: barWindow.s(20); height: barWindow.s(20); radius: barWindow.s(10)
+                                width: barWindow.s(20); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: pwrSlimMa.containsMouse ? Qt.rgba(mocha.red.r, mocha.red.g, mocha.red.b, 0.28) : "transparent"
                                 Text {
                                     anchors.centerIn: parent

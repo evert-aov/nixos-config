@@ -65,8 +65,38 @@ Item {
         { name: "System Monitor",   cmd: "kitty htop",                                 glyph: "󰄪", kind: "exec" },
         { name: "Fastfetch",        cmd: "kitty --hold fastfetch",                     glyph: "󰌢", kind: "exec" },
         { name: "NixOS Directory",  cmd: "kitty --directory ~/nixos-configuration",    glyph: "󱄅", kind: "exec" },
-        { name: "Deploy NixOS",     cmd: "kitty --hold -d ~/nixos-configuration ./deploy.sh", glyph: "󰑓", kind: "exec" }
+        { name: "Deploy NixOS",     cmd: "kitty --hold -d ~/nixos-configuration ./deploy.sh", glyph: "󰑓", kind: "exec" },
+        { name: "Android Mirror",   cmd: "bash ~/.config/hypr/scripts/scrcpy_launch.sh", glyph: "󰄜", kind: "exec" },
+        { name: "Color Picker",     cmd: "bash ~/.config/hypr/scripts/color_picker.sh",  glyph: "󰈊", kind: "exec" }
     ]
+
+    function evaluateMath(raw) {
+        let s = (raw || "").trim();
+        if (!s.startsWith("=")) return null;
+        let expr = s.slice(1).trim();
+        if (expr.length === 0) return null;
+        // Allow numbers, operators, parens, commas, spaces, and Math identifiers only
+        if (!/^[0-9+\-*/().,%^ \tA-Za-z]+$/.test(expr)) return null;
+        let transformed = expr
+            .replace(/\^/g, "**")
+            .replace(/\bpi\b/gi, "Math.PI")
+            .replace(/\be\b/g, "Math.E")
+            .replace(/\b(sqrt|abs|sin|cos|tan|log|log10|exp|pow|round|floor|ceil|min|max)\b/gi, function(m) {
+                return "Math." + m.toLowerCase();
+            });
+        // Reject any remaining bare identifiers that aren't Math.*
+        let stripped = transformed.replace(/Math\.[A-Za-z0-9]+/g, "");
+        if (/[A-Za-z_]/.test(stripped)) return null;
+        try {
+            let val = Function("\"use strict\"; return (" + transformed + ");")();
+            if (typeof val === "number" && isFinite(val)) {
+                return Number.isInteger(val) ? String(val) : String(parseFloat(val.toFixed(8)));
+            }
+        } catch (e) {
+            return null;
+        }
+        return null;
+    }
 
     readonly property var sectionDefs: [
         { id: "apps",     glyph: "󰀻", label: "Apps",      placeholder: "Search apps..." },
@@ -213,8 +243,36 @@ Item {
     // UNIFIED LIST BUILDER & ITEM ACTIVATION
     // -------------------------------------------------------------------------
     function rebuildList(rawQuery) {
-        let q = (rawQuery || "").trim().toLowerCase();
+        let rawTrim = (rawQuery || "").trim();
+        let q = rawTrim.toLowerCase();
         listModel.clear();
+
+        // Instant calculator mode whenever input starts with '='
+        if (rawTrim.startsWith("=")) {
+            let calcResult = evaluateMath(rawTrim);
+            if (calcResult !== null) {
+                listModel.append({
+                    name: "= " + calcResult + "  (Enter to copy)",
+                    exec: calcResult,
+                    icon: "",
+                    glyph: "󰃬",
+                    action: "copy_calc",
+                    path: ""
+                });
+            } else {
+                listModel.append({
+                    name: "Type expression, e.g. = 1500 * 0.13",
+                    exec: "",
+                    icon: "",
+                    glyph: "󰃬",
+                    action: "noop",
+                    path: ""
+                });
+            }
+            itemList.currentIndex = 0;
+            itemList.positionViewAtBeginning();
+            return;
+        }
 
         if (activeSection === "apps") {
             for (let i = 0; i < allApps.length; i++) {
@@ -283,7 +341,12 @@ Item {
         if (idx < 0 || idx >= listModel.count) return;
         let item = listModel.get(idx);
 
-        if (item.action === "app" || item.action === "term_run") {
+        if (item.action === "copy_calc" && item.exec !== "") {
+            Quickshell.execDetached(["bash", "-c", "printf '%s' " + shellQuote(item.exec) + " | wl-copy && notify-send -a 'Calculator' -t 2200 'Resultado copiado' " + shellQuote(item.exec)]);
+            closeLauncher();
+        } else if (item.action === "noop") {
+            return;
+        } else if (item.action === "app" || item.action === "term_run") {
             Quickshell.execDetached(["bash", "-c", item.exec]);
             closeLauncher();
         } else if (item.action === "cd") {

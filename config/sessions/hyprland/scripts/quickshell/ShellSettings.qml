@@ -9,6 +9,7 @@ Scope {
     readonly property bool topbarHelpIcon: values.topbarHelpIcon !== false
     readonly property string barStyle: (values.barStyle === "islands" || values.barStyle === "slim") ? values.barStyle : "slim"
     readonly property bool noGaps: values.noGaps === true
+    readonly property bool zenMode: values.zenMode === true
     WatchedJson {
         id: settings
         path: Quickshell.env("HOME") + "/.config/hypr/settings.json"
