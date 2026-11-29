@@ -77,44 +77,63 @@ hl.config({
   }
 })
 
--- Declaración de la curva Bezier (reemplaza a la sintaxis vieja)
-hl.curve("myBezier", {
-    type = "bezier",
-    points = {
-        { 0.05, 0.9 },
-        { 0.1, 1.05 }
-    }
+-- Curvas Bezier calibradas por tipo de movimiento
+hl.curve("winOpen", {
+  type = "bezier",
+  points = {
+    { 0.05, 0.90 },
+    { 0.10, 1.04 },
+  },
 })
 
--- 2. Procesamiento Dinámico de las Animaciones (FUERA de hl.config)
-local animations = {
-  {
-    { "windows", "windowsOut" }, "popin 80%"
+hl.curve("winClose", {
+  type = "bezier",
+  points = {
+    { 0.22, 1.00 },
+    { 0.36, 1.00 },
   },
-  {
-    { "layers", "layersIn", "layersOut", "specialWorkspaceIn", "specialWorkspaceOut" },
-    "fade"
+})
+
+hl.curve("fluidMove", {
+  type = "bezier",
+  points = {
+    { 0.16, 1.00 },
+    { 0.30, 1.00 },
   },
-  {
-    { "workspaces" }, "slide"
+})
+
+hl.curve("wsSlide", {
+  type = "bezier",
+  points = {
+    { 0.20, 0.95 },
+    { 0.25, 1.00 },
   },
-  {
-    { "fade" }, nil
-  }
+})
+
+-- 2. Animaciones fluidas al abrir, cerrar, mover ventanas y cambiar workspaces
+local animation_rules = {
+  { leaf = "windows",             bezier = "fluidMove", speed = 4.2, style = "popin 55%" },
+  { leaf = "windowsIn",           bezier = "winOpen",   speed = 4.2, style = "popin 55%" },
+  { leaf = "windowsOut",          bezier = "winClose",  speed = 3.6, style = "popin 60%" },
+  { leaf = "windowsMove",         bezier = "fluidMove", speed = 4.5, style = "slide" },
+  { leaf = "fadeIn",              bezier = "winClose",  speed = 3.2 },
+  { leaf = "fadeOut",             bezier = "winClose",  speed = 3.2 },
+  { leaf = "fadeSwitch",          bezier = "fluidMove", speed = 3.5 },
+  { leaf = "fadeDim",             bezier = "fluidMove", speed = 3.5 },
+  { leaf = "border",              bezier = "fluidMove", speed = 4.5 },
+  { leaf = "workspaces",          bezier = "wsSlide",   speed = 4.5, style = "slidefade 15%" },
+  { leaf = "specialWorkspaceIn",  bezier = "winOpen",   speed = 4.0, style = "slidevert" },
+  { leaf = "specialWorkspaceOut", bezier = "winClose",  speed = 3.6, style = "slidevert" },
+  { leaf = "layersIn",            bezier = "winClose",  speed = 3.2, style = "fade" },
+  { leaf = "layersOut",           bezier = "winClose",  speed = 3.0, style = "fade" },
 }
 
-for _, group in ipairs(animations) do
-  local leaves = group[1]
-  local style = group[2]
-
-  for _, leaf_name in ipairs(leaves) do
-    -- Usamos la función nativa hl.animation para registrar cada una
-    hl.animation({
-      leaf = leaf_name,
-      enabled = true,
-      bezier = "myBezier",
-      speed = 5,
-      style = style
-    })
-  end
+for _, anim in ipairs(animation_rules) do
+  hl.animation({
+    leaf = anim.leaf,
+    enabled = true,
+    bezier = anim.bezier,
+    speed = anim.speed,
+    style = anim.style,
+  })
 end
