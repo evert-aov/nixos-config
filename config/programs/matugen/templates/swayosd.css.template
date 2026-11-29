@@ -1,47 +1,42 @@
-/* SwayOSD Matugen Theme */
+/* SwayOSD TBATE Aether Core & Matugen Theme */
 
-/* Make the base GTK window completely transparent */
 window {
     background: transparent;
 }
 
-/* Make the SwayOSD root window completely transparent so shadows don't clip */
 window#osd {
     background: transparent;
     border: none;
     box-shadow: none;
 }
 
-/* Apply your original styling to the inner container */
-/* (Including both #container and your original #osd-container just to be safe) */
+/* Sleek Relic Tablet container (Obsidian glass + Relic Gold border + Aether glow) */
 window#osd #container,
 window#osd-container {
-    background-color: {{colors.surface.default.hex}}; 
-    border: 2px solid {{colors.primary.default.hex}}; 
-    border-radius: 32px; 
-    padding: 16px;
-    margin: 16px; /* This margin gives the shadow room to render inside the transparent window */
-    min-width: 250px; 
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); 
+    background-color: rgba(14, 11, 26, 0.90);
+    border: 1.5px solid #f5c97a;
+    border-radius: 12px;
+    padding: 12px 18px;
+    margin: 16px;
+    min-width: 260px;
+    box-shadow: 0 8px 26px rgba(6, 3, 16, 0.80), 0 0 14px rgba(192, 132, 252, 0.30);
 }
 
-/* The background "track" of the progress bar */
+/* Progress track */
 trough {
-    background-color: {{colors.surface_container_low.default.hex}}; 
-    border-radius: 99px;
-    border: none;
-    min-height: 12px;
-    min-width: 200px; 
+    background-color: rgba(192, 132, 252, 0.14);
+    border-radius: 6px;
+    border: 1px solid rgba(192, 132, 252, 0.25);
+    min-height: 10px;
+    min-width: 200px;
 }
 
-/* The filled part of the progress bar */
+/* Filled Aether Violet -> Relic Gold progress bar */
 progress {
-    background-image: linear-gradient(to right, {{colors.primary.default.hex}}, {{colors.secondary.default.hex}}); 
-    border-radius: 99px;
+    background-image: linear-gradient(to right, #9333ea, #c084fc, #f5c97a);
+    border-radius: 5px;
     border: none;
-    min-height: 12px;
-    
-    /* GTK warning fix */
+    min-height: 10px;
     margin: 0px;
     padding: 0px;
     min-width: 0px;
@@ -49,14 +44,14 @@ progress {
 
 /* Text Label styling */
 label {
-    color: {{colors.on_surface.default.hex}}; 
+    color: #f3e8ff;
     font-weight: 800;
-    font-size: 18px;
-    margin-bottom: 8px;
+    font-size: 16px;
+    margin-bottom: 6px;
 }
 
-/* Icon styling */
+/* Icon styling in Relic Gold */
 image {
-    color: {{colors.primary.default.hex}}; 
+    color: #f5c97a;
     -gtk-icon-style: symbolic;
 }

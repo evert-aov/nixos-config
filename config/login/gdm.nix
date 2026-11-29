@@ -4,14 +4,13 @@ let
     nativeBuildInputs = [ pkgs.imagemagick ];
   } ''
     mkdir -p "$out"
-    magick ${../../wallpapers/boot/01-raiden.jpg} \
+    magick ${../../wallpapers/boot/01-tbate-aether-armor.jpg} \
       -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
       -strip PNG24:"$out/0.png"
-    magick ${../../wallpapers/boot/02-ink-portrait.webp} \
+    magick ${../../wallpapers/boot/02-tbate-realmheart.jpg} \
       -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
-      -unsharp 0x0.6+0.4+0.02 \
       -strip PNG24:"$out/1.png"
-    magick ${../../wallpapers/boot/03-violet-gaze.jpg} \
+    magick ${../../wallpapers/boot/03-tbate-convergence.jpg} \
       -filter Lanczos -resize 1920x1080^ -gravity center -extent 1920x1080 \
       -strip PNG24:"$out/2.png"
   '';
@@ -126,7 +125,7 @@ in
 {
   services.displayManager.gdm = {
     enable = true;
-    banner = "Welcome, Evert";
+    banner = "Aether Core Online  ·  Ascender Evert";
   };
 
   systemd.tmpfiles.rules = [

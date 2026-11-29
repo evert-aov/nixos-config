@@ -41,9 +41,9 @@ let
       '';
 
   bootWallpapers = [
-    (mkBootWallpaper "01-raiden" ./wallpapers/boot/01-raiden.jpg "18%")
-    (mkBootWallpaper "02-ink-portrait" ./wallpapers/boot/02-ink-portrait.webp "10%")
-    (mkBootWallpaper "03-violet-gaze" ./wallpapers/boot/03-violet-gaze.jpg "12%")
+    (mkBootWallpaper "01-tbate-aether-armor" ./wallpapers/boot/01-tbate-aether-armor.jpg "18%")
+    (mkBootWallpaper "02-tbate-realmheart" ./wallpapers/boot/02-tbate-realmheart.jpg "15%")
+    (mkBootWallpaper "03-tbate-convergence" ./wallpapers/boot/03-tbate-convergence.jpg "14%")
   ];
 in
 {
@@ -71,23 +71,23 @@ in
     style = {
       wallpapers = bootWallpapers;
       wallpaperStyle = "stretched";
-      backdrop = "100d1e";
+      backdrop = "0e0b1a";
       interface = {
         resolution = "1920x1080";
-        branding = "NixOS  //  Evert";
-        brandingColor = "e0b0ff";
+        branding = "TBATE  //  AETHER CORE  ·  NixOS";
+        brandingColor = "c084fc";
         helpColor = "c4b5fd";
-        helpColorBright = "f472b6";
+        helpColorBright = "f5c97a";
       };
       graphicalTerminal = {
         font.scale = "2x2";
         font.spacing = 0;
-        palette = "100d1e;f472b6;a6e3a1;f9e2af;89b4fa;d8b4fe;74c7ec;f3e8ff";
-        brightPalette = "45475a;f472b6;a6e3a1;f9e2af;89b4fa;e9d5ff;89dceb;ffffff";
+        palette = "0e0b1a;f38ba8;a6e3a1;f5c97a;89b4fa;c084fc;94e2d5;f3e8ff";
+        brightPalette = "3b3355;f38ba8;a6e3a1;fde09b;a5b4fc;d8b4fe;a5f3fc;ffffff";
         foreground = "f3e8ff";
-        background = "68100d1e";
-        brightForeground = "100d1e";
-        brightBackground = "d8b4fe";
+        background = "6c0e0b1a";
+        brightForeground = "0e0b1a";
+        brightBackground = "c084fc";
         margin = 56;
         marginGradient = 14;
       };
@@ -177,10 +177,12 @@ in
             idx: wp: "cp ${wp} \"$outDir/background-${toString (idx - 1)}.png\""
           ) bootWallpapers}
 
-          # Halo radial suave para dar contraste al logo animado sobre cualquier fondo (claro u oscuro)
-          magick -size 460x460 radial-gradient:'rgba(16,13,30,0.78)-rgba(16,13,30,0.0)' \
-            \( -size 460x460 radial-gradient:'rgba(192,132,252,0.28)-rgba(192,132,252,0.0)' \) \
+          # Halo radial de Éter (amatista + núcleo dorado sutil, estética Aether Core TBATE)
+          magick -size 480x480 radial-gradient:'rgba(14,11,26,0.82)-rgba(14,11,26,0.0)' \
+            \( -size 480x480 radial-gradient:'rgba(168,85,247,0.42)-rgba(168,85,247,0.0)' \) \
             -compose Screen -composite \
+            \( -size 260x260 radial-gradient:'rgba(245,201,122,0.22)-rgba(245,201,122,0.0)' \) \
+            -gravity center -compose Screen -composite \
             PNG32:"$outDir/glow.png"
 
           # Renderizar logo oficial de NixOS con sobremuestreo y generar 40 cuadros de rotación (0..117°)

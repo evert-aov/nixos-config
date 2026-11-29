@@ -121,9 +121,13 @@ function fetch() {
     local image_dir="$HOME/Pictures/fastfetch"
     local logo_json=""
     
-    if [ -d "$image_dir" ] && [ "$(ls -A "$image_dir" 2>/dev/null)" ]; then
-        # Pick a random file from the directory
-        local random_img=$(find "$image_dir" -type f | shuf -n 1)
+    if [[ "$TERM" == *kitty* || -n "${KITTY_WINDOW_ID:-}" ]] && [ -d "$image_dir" ] && [ "$(ls -A "$image_dir" 2>/dev/null)" ]; then
+        # Prioriza retratos de TBATE/Arthur en ~/Pictures/fastfetch (si existen)
+        local random_img
+        random_img=$(find "$image_dir" -type f \( -iname '*arthur*' -o -iname '*tbate*' -o -iname '*sylvie*' -o -iname '*regis*' \) | shuf -n 1)
+        if [ -z "$random_img" ]; then
+            random_img=$(find "$image_dir" -type f | shuf -n 1)
+        fi
         
         logo_json="\"logo\": {
             \"type\": \"kitty-direct\",
@@ -196,12 +200,7 @@ pasteimg() {
 }
 
 
-# Mostrar automáticamente solo en la primera terminal de cada sesión Hyprland.
-# `fetch` sigue disponible manualmente en cualquier terminal.
-if [[ -o interactive && -t 1 && -n "$XDG_RUNTIME_DIR" && -n "$HYPRLAND_INSTANCE_SIGNATURE" ]]; then
-    _qs_fetch_marker="$XDG_RUNTIME_DIR/qs-fastfetch-${HYPRLAND_INSTANCE_SIGNATURE//[^[:alnum:]_-]/_}"
-    if mkdir -m 700 -- "$_qs_fetch_marker" 2>/dev/null; then
-        fetch || rmdir -- "$_qs_fetch_marker"
-    fi
-    unset _qs_fetch_marker
+# Mostrar Fastfetch con imagen TBATE al abrir cada nueva terminal interactiva.
+if [[ -o interactive && -t 1 && -n "$HYPRLAND_INSTANCE_SIGNATURE" ]]; then
+    fetch
 fi
