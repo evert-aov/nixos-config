@@ -23,6 +23,8 @@
     alsa-utils
     awww
     hyprsunset
+    hyprpicker
+    (tesseract.override { enableLanguages = [ "eng" "spa" ]; })
     wl-clipboard
     fd
     qt6.qtmultimedia
@@ -51,6 +53,11 @@
   ];
 
   home.sessionVariables.NIXOS_OZONE_WL = "1";
+
+  services.kdeconnect = {
+    enable = true;
+    indicator = true;
+  };
 
   home.file.".config/hypr/scripts".source = ./scripts;
   home.activation.copyHyprConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

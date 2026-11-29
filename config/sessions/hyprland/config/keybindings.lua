@@ -93,6 +93,12 @@ hl.bind(var.mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("bash ~/.config/hypr/scri
 hl.bind(var.mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/display_tone.sh cycle"))
 hl.bind(var.mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/toggle_bar_style.sh"))
 hl.bind(var.mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/toggle_gaps.sh toggle"))
+hl.bind(var.mainMod .. " + grave", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/scratchpad.sh"))
+hl.bind(var.mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/ocr.sh"))
+hl.bind(var.mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/qr_scan.sh"))
+hl.bind(var.mainMod .. " + SHIFT + K", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/color_picker.sh"))
+hl.bind(var.mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/zen_mode.sh toggle"))
+hl.bind(var.mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/scrcpy_launch.sh"))
 
 -- ───────── Workspaces (Optimizado con Bucle) ─────────
 -- Mapea del 1 al 9, y luego el 0 como el espacio 10
