@@ -45,7 +45,13 @@ ShellRoot {
         id: lockUI
         property bool failed: false
         property bool authenticating: false
-        property string statusText: "Locked"
+        property string statusKey: "locked"
+        readonly property string statusText: {
+            if (statusKey === "denied") return ShellSettings.tr("Acceso Denegado", "Access Denied");
+            if (statusKey === "auth") return ShellSettings.tr("Autenticando...", "Authenticating...");
+            if (statusKey === "pin") return ShellSettings.tr("Ingresa tu PIN", "Enter PIN");
+            return ShellSettings.tr("Bloqueado", "Locked");
+        }
     }
 
     // Timer to safely decouple PAM execution from the main QML event loop
@@ -69,7 +75,7 @@ ShellRoot {
                 Qt.quit();
             } else {
                 lockUI.failed = true;
-                lockUI.statusText = "Access Denied";
+                lockUI.statusKey = "denied";
                 // Defer the restart to prevent a recursive crash loop
                 pamActionTimer.start();
             }
@@ -599,7 +605,7 @@ ShellRoot {
                                     onAccepted: {
                                         if (text.length > 0 && pam.responseRequired && !lockUI.authenticating) {
                                             lockUI.authenticating = true;
-                                            lockUI.statusText = "Authenticating...";
+                                            lockUI.statusKey = "auth";
                                             lockUI.failed = false;
                                             pam.respond(text);
                                             text = ""; 
@@ -638,9 +644,9 @@ ShellRoot {
 
                                         if (text.length > 0) {
                                             lockUI.failed = false;
-                                            lockUI.statusText = "Enter PIN";
+                                            lockUI.statusKey = "pin";
                                         } else {
-                                            if (!lockUI.failed) lockUI.statusText = "Locked";
+                                            if (!lockUI.failed) lockUI.statusKey = "locked";
                                         }
                                     }
                                 }
@@ -848,7 +854,7 @@ ShellRoot {
 
                         // --- SETTINGS SECTION ---
                         Text { 
-                            text: "SETTINGS"
+                            text: ShellSettings.tr("AJUSTES", "SETTINGS")
                             font.family: "JetBrains Mono"
                             font.weight: Font.Black
                             font.pixelSize: 12 * screenRoot.sc
@@ -861,7 +867,7 @@ ShellRoot {
                         RowLayout {
                             Layout.fillWidth: true; Layout.leftMargin: 18 * screenRoot.sc; Layout.rightMargin: 18 * screenRoot.sc; Layout.topMargin: 4 * screenRoot.sc
                             Text {
-                                text: "Hide password"
+                                text: ShellSettings.tr("Ocultar contraseña", "Hide password")
                                 font.family: "JetBrains Mono"
                                 font.pixelSize: 14 * screenRoot.sc
                                 font.weight: Font.Medium
@@ -902,7 +908,7 @@ ShellRoot {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
-                                    text: "Reveal delay"
+                                    text: ShellSettings.tr("Demora al ocultar", "Reveal delay")
                                     font.family: "JetBrains Mono"
                                     font.pixelSize: 14 * screenRoot.sc
                                     font.weight: Font.Medium
@@ -988,7 +994,7 @@ ShellRoot {
 
                         // --- SYSTEM ACTIONS SECTION ---
                         Text {
-                            text: "SYSTEM"
+                            text: ShellSettings.tr("SISTEMA", "SYSTEM")
                             font.family: "JetBrains Mono"
                             font.weight: Font.Black
                             font.pixelSize: 12 * screenRoot.sc
@@ -1008,7 +1014,7 @@ ShellRoot {
                                 anchors.fill: parent; anchors.leftMargin: 16 * screenRoot.sc; anchors.rightMargin: 16 * screenRoot.sc; spacing: 0
                                 Text { text: "󰜉"; font.family: "Iosevka Nerd Font"; font.pixelSize: 18 * screenRoot.sc; color: ma1.containsMouse ? root.blue : Qt.rgba(root.blue.r, root.blue.g, root.blue.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
                                 Item { Layout.fillWidth: true }
-                                Text { text: "Reboot"; font.family: "JetBrains Mono"; font.pixelSize: 15 * screenRoot.sc; font.weight: Font.Medium; color: ma1.containsMouse ? root.blue : Qt.rgba(root.blue.r, root.blue.g, root.blue.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
+                                Text { text: ShellSettings.tr("Reiniciar", "Reboot"); font.family: "JetBrains Mono"; font.pixelSize: 15 * screenRoot.sc; font.weight: Font.Medium; color: ma1.containsMouse ? root.blue : Qt.rgba(root.blue.r, root.blue.g, root.blue.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
                             }
                             MouseArea { 
                                 id: ma1; anchors.fill: parent; hoverEnabled: true;
@@ -1030,7 +1036,7 @@ ShellRoot {
                                 anchors.fill: parent; anchors.leftMargin: 16 * screenRoot.sc; anchors.rightMargin: 16 * screenRoot.sc; spacing: 0
                                 Text { text: "󰒲"; font.family: "Iosevka Nerd Font"; font.pixelSize: 18 * screenRoot.sc; color: ma2.containsMouse ? root.mauve : Qt.rgba(root.mauve.r, root.mauve.g, root.mauve.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
                                 Item { Layout.fillWidth: true }
-                                Text { text: "Suspend"; font.family: "JetBrains Mono"; font.pixelSize: 15 * screenRoot.sc; font.weight: Font.Medium; color: ma2.containsMouse ? root.mauve : Qt.rgba(root.mauve.r, root.mauve.g, root.mauve.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
+                                Text { text: ShellSettings.tr("Suspender", "Suspend"); font.family: "JetBrains Mono"; font.pixelSize: 15 * screenRoot.sc; font.weight: Font.Medium; color: ma2.containsMouse ? root.mauve : Qt.rgba(root.mauve.r, root.mauve.g, root.mauve.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
                             }
                             MouseArea { 
                                 id: ma2; anchors.fill: parent; hoverEnabled: true;
@@ -1052,7 +1058,7 @@ ShellRoot {
                                 anchors.fill: parent; anchors.leftMargin: 16 * screenRoot.sc; anchors.rightMargin: 16 * screenRoot.sc; spacing: 0
                                 Text { text: "󰐥"; font.family: "Iosevka Nerd Font"; font.pixelSize: 18 * screenRoot.sc; color: ma3.containsMouse ? root.red : Qt.rgba(root.red.r, root.red.g, root.red.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
                                 Item { Layout.fillWidth: true }
-                                Text { text: "Power Off"; font.family: "JetBrains Mono"; font.pixelSize: 15 * screenRoot.sc; font.weight: Font.Medium; color: ma3.containsMouse ? root.red : Qt.rgba(root.red.r, root.red.g, root.red.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
+                                Text { text: ShellSettings.tr("Apagar", "Power Off"); font.family: "JetBrains Mono"; font.pixelSize: 15 * screenRoot.sc; font.weight: Font.Medium; color: ma3.containsMouse ? root.red : Qt.rgba(root.red.r, root.red.g, root.red.b, 0.6); Behavior on color { ColorAnimation { duration: 200 } } }
                             }
                             MouseArea { 
                                 id: ma3; anchors.fill: parent; hoverEnabled: true;

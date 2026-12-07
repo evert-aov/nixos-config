@@ -1307,7 +1307,7 @@ Item {
                                 opacity: visible ? 1.0 : 0.0
                                 Behavior on opacity { NumberAnimation { duration: 300 } }
                                 Text { Layout.alignment: Qt.AlignHCenter; font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(48); color: window.overlay0; text: "󰈂" }
-                                Text { Layout.alignment: Qt.AlignHCenter; font.family: "JetBrains Mono"; font.weight: Font.Bold; font.pixelSize: window.s(14); color: window.overlay0; text: window.currentPowerPending ? (window.expectedEthPower === "on" ? "Powering On..." : "Powering Off...") : "Disconnected" }
+                                Text { Layout.alignment: Qt.AlignHCenter; font.family: "JetBrains Mono"; font.weight: Font.Bold; font.pixelSize: window.s(14); color: window.overlay0; text: window.currentPowerPending ? (window.expectedEthPower === "on" ? ShellSettings.tr("Encendiendo...", "Powering On...") : ShellSettings.tr("Apagando...", "Powering Off...")) : ShellSettings.tr("Desconectado", "Disconnected") }
                             }
 
                             Item {
@@ -1400,7 +1400,7 @@ Item {
                                         Layout.alignment: Qt.AlignHCenter
                                         font.family: "JetBrains Mono"; font.weight: Font.Bold; font.pixelSize: window.s(11)
                                         color: isMyDisconnecting ? window.overlay1 : (coreMa.containsMouse ? window.crust : Qt.alpha(window.crust, 0.75))
-                                        text: isMyDisconnecting ? "Disconnecting..." : (centralCore.disconnectFill > 0.01 ? "Hold..." : "Connected")
+                                        text: isMyDisconnecting ? ShellSettings.tr("Desconectando...", "Disconnecting...") : (centralCore.disconnectFill > 0.01 ? ShellSettings.tr("Mantén...", "Hold...") : ShellSettings.tr("Conectado", "Connected"))
                                         Behavior on color { ColorAnimation { duration: 200 } }
                                     }
                                 }
@@ -1441,7 +1441,7 @@ Item {
                                             Layout.alignment: Qt.AlignHCenter
                                             font.family: "JetBrains Mono"; font.weight: Font.Bold; font.pixelSize: window.s(11)
                                             color: window.text
-                                            text: isMyDisconnecting ? "Disconnecting..." : (centralCore.disconnectFill > 0.01 ? "Hold..." : "Connected")
+                                            text: isMyDisconnecting ? ShellSettings.tr("Desconectando...", "Disconnecting...") : (centralCore.disconnectFill > 0.01 ? ShellSettings.tr("Mantén...", "Hold...") : ShellSettings.tr("Conectado", "Connected"))
                                         }
                                     }
                                 }
@@ -1927,7 +1927,15 @@ Item {
                                             font.family: "JetBrains Mono"
                                             font.pixelSize: window.s(10)
                                             color: floatCard.isFailed ? window.maroon : (floatCard.isMyBusy ? window.activeColor : window.overlay0)
-                                            text: floatCard.isFailed ? "Connection Failed" : (floatCard.isMyBusy ? "Connecting..." : (floatCard.renderFill > 0.1 && floatCard.renderFill < 1.0 ? floatCard.itemId === "ip_0" ? floatCard.triggered ? "Copied!" : "Hold to copy...": "Hold..." : action))
+                                            text: floatCard.isFailed
+                                                ? ShellSettings.tr("Error de conexión", "Connection Failed")
+                                                : (floatCard.isMyBusy
+                                                    ? ShellSettings.tr("Conectando...", "Connecting...")
+                                                    : (floatCard.renderFill > 0.1 && floatCard.renderFill < 1.0
+                                                        ? (floatCard.itemId === "ip_0"
+                                                            ? (floatCard.triggered ? ShellSettings.tr("¡Copiado!", "Copied!") : ShellSettings.tr("Mantén para copiar...", "Hold to copy..."))
+                                                            : ShellSettings.tr("Mantén...", "Hold..."))
+                                                        : action))
                                             Behavior on color { ColorAnimation { duration: 200 } }
                                         }
                                     }
@@ -1975,7 +1983,13 @@ Item {
                                             }
                                             Text {
                                                 font.family: "JetBrains Mono"; font.pixelSize: window.s(10); color: window.crust
-                                                text: floatCard.isMyBusy ? "Connecting..." : (floatCard.renderFill > 0.1 && floatCard.renderFill < 1.0 ? floatCard.itemId === "ip_0" ? floatCard.triggered ? "Copied!" : "Hold to copy..." : "Hold..." : action)
+                                                text: floatCard.isMyBusy
+                                                    ? ShellSettings.tr("Conectando...", "Connecting...")
+                                                    : (floatCard.renderFill > 0.1 && floatCard.renderFill < 1.0
+                                                        ? (floatCard.itemId === "ip_0"
+                                                            ? (floatCard.triggered ? ShellSettings.tr("¡Copiado!", "Copied!") : ShellSettings.tr("Mantén para copiar...", "Hold to copy..."))
+                                                            : ShellSettings.tr("Mantén...", "Hold..."))
+                                                        : action)
                                             }
                                         }
                                     }

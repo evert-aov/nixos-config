@@ -1412,7 +1412,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: window.s(8)
                         Text {
-                            text: monitorsModel.count ? monitorsModel.get(window.activeEditIndex).name + " · Scale" : "Scale"
+                            text: monitorsModel.count ? monitorsModel.get(window.activeEditIndex).name + ShellSettings.tr(" · Escala", " · Scale") : ShellSettings.tr("Escala", "Scale")
                             color: window.text
                             font.family: "JetBrains Mono"
                             font.pixelSize: window.s(12)
@@ -1448,8 +1448,8 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: Config.monitorApplyMessage || (window.selectedIsMirror
-                            ? "Mirrored image: scale follows the source. Super + P to extend."
-                            : "Scale applies to the selected display. Other displays keep their own scale.")
+                            ? ShellSettings.tr("Imagen duplicada: la escala sigue a la fuente. Super + P para extender.", "Mirrored image: scale follows the source. Super + P to extend.")
+                            : ShellSettings.tr("La escala aplica a la pantalla seleccionada. Las demás mantienen su propia escala.", "Scale applies to the selected display. Other displays keep their own scale."))
                         color: window.subtext0
                         font.family: "JetBrains Mono"
                         font.pixelSize: window.s(10)
@@ -1534,7 +1534,7 @@ Item {
                                     font.weight: Font.Black
                                     font.pixelSize: window.s(14)
                                     color: window.crust
-                                    text: Config.monitorApplyBusy ? "Applying…" : (monitorsModel.count > 1 ? "Apply All" : "Apply")
+                                    text: Config.monitorApplyBusy ? ShellSettings.tr("Aplicando…", "Applying…") : (monitorsModel.count > 1 ? ShellSettings.tr("Aplicar Todo", "Apply All") : ShellSettings.tr("Aplicar", "Apply"))
                                 }
                             }
                         }

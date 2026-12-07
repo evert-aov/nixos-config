@@ -2,6 +2,7 @@
 set -euo pipefail
 
 CHIME_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/agy_chime.wav"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 # Read hook payload from stdin
 payload="$(cat || true)"
@@ -59,20 +60,20 @@ PY
 
     urgency="normal"
     title="Antigravity ($project)"
-    body="Tarea completada"
+    body="$(qs_tr "Tarea completada" "Task completed")"
 
     case "$reason" in
         ERROR)
             urgency="critical"
-            body="Ejecucion detenida por error"
+            body="$(qs_tr "Ejecución detenida por error" "Stopped due to error")"
             ;;
         MAX_INVOCATIONS|MAX_FORCED_INVOCATIONS|MAX_TOKEN_BUDGET_EXCEEDED)
             urgency="normal"
-            body="Limite alcanzado ($reason)"
+            body="$(qs_tr "Límite alcanzado" "Limit reached") ($reason)"
             ;;
         *)
             if [[ -n "$summary" ]]; then
-                body="Listo: $summary"
+                body="$(qs_tr "Listo: " "Ready: ")$summary"
             fi
             ;;
     esac

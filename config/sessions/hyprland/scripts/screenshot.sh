@@ -5,6 +5,7 @@ export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export PULSE_RUNTIME_PATH="$XDG_RUNTIME_DIR/pulse"
 
 source "$(dirname "${BASH_SOURCE[0]}")/caching.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 qs_ensure_cache "screenshot"
 qs_ensure_cache "recording"
@@ -183,7 +184,7 @@ if [ -f "$CACHE_DIR/rec_pid" ]; then
     # 4. SEND FINAL NOTIFICATION
     if [ -f "$FINAL_FILE" ]; then
         (
-            ACTION=$(notify-send -a "Screen Recorder" -i "$FINAL_FILE" -A "default=Open Folder" "⏺ Recording Saved" "File: $(basename "$FINAL_FILE")\nFolder: $RECORD_DIR")
+            ACTION=$(notify-send -a "$(qs_tr "Grabador de Pantalla" "Screen Recorder")" -i "$FINAL_FILE" -A "default=$(qs_tr "Abrir Carpeta" "Open Folder")" "$(qs_tr "⏺ Grabación Guardada" "⏺ Recording Saved")" "$(qs_tr "Archivo" "File"): $(basename "$FINAL_FILE")\n$(qs_tr "Carpeta" "Folder"): $RECORD_DIR")
             if [ "$ACTION" = "default" ]; then
                 if command -v nautilus &> /dev/null; then
                     nautilus "$RECORD_DIR"
@@ -193,7 +194,7 @@ if [ -f "$CACHE_DIR/rec_pid" ]; then
             fi
         ) &
     else
-        notify-send -a "Screen Recorder" "❌ Error" "Failed to save the video file."
+        notify-send -a "$(qs_tr "Grabador de Pantalla" "Screen Recorder")" "❌ Error" "$(qs_tr "No se pudo guardar el archivo de vídeo." "Failed to save the video file.")"
     fi
 
     # 5. INSTANT UI CLEANUP
@@ -298,7 +299,7 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
         echo "$REC_PID" > "$CACHE_DIR/rec_pid"
         echo "$VID_FILENAME" > "$CACHE_DIR/final_file"
 
-        notify-send -a "Screen Recorder" "⏺ Recording Started" "Press Print Screen again to stop."
+        notify-send -a "$(qs_tr "Grabador de Pantalla" "Screen Recorder")" "$(qs_tr "⏺ Grabación Iniciada" "⏺ Recording Started")" "$(qs_tr "Pulsa Print Screen de nuevo para detener." "Press Print Screen again to stop.")"
         exit 0
     fi
 
@@ -314,7 +315,7 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
 
     if [ -s "$FILENAME" ]; then
         (
-            ACTION=$(notify-send -a "Screenshot" -i "$FILENAME" -A "default=Open Folder" "Screenshot Saved" "File: Screenshot_$time.png\nFolder: $SAVE_DIR")
+            ACTION=$(notify-send -a "$(qs_tr "Captura" "Screenshot")" -i "$FILENAME" -A "default=$(qs_tr "Abrir Carpeta" "Open Folder")" "$(qs_tr "Captura Guardada" "Screenshot Saved")" "$(qs_tr "Archivo" "File"): Screenshot_$time.png\n$(qs_tr "Carpeta" "Folder"): $SAVE_DIR")
             if [ "$ACTION" = "default" ]; then
                 if command -v nautilus &> /dev/null; then
                     nautilus "$SAVE_DIR"

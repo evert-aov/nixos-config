@@ -439,7 +439,7 @@ Item {
                                     font.weight: Font.Black
                                     font.pixelSize: window.s(32)
                                     color: window.activeMute ? window.red : window.text
-                                    text: window.activeMute ? "MUTE" : window.activeVol + "%"
+                                    text: window.activeMute ? ShellSettings.tr("MUDO", "MUTE") : window.activeVol + "%"
                                     Behavior on color { ColorAnimation { duration: 200 } }
                                 }
 
@@ -467,7 +467,7 @@ Item {
                                         font.weight: Font.Black
                                         font.pixelSize: window.s(32)
                                         color: window.crust
-                                        text: window.activeMute ? "MUTE" : window.activeVol + "%"
+                                        text: window.activeMute ? ShellSettings.tr("MUDO", "MUTE") : window.activeVol + "%"
                                     }
                                 }
                             }
@@ -503,7 +503,7 @@ Item {
                                     Layout.fillWidth: true; elide: Text.ElideRight
                                     font.family: "JetBrains Mono"; font.pixelSize: window.s(13)
                                     color: window.subtext0
-                                    text: window.activeTab === "apps" ? "Master Output Volume" : window.activeDesc
+                                    text: window.activeTab === "apps" ? ShellSettings.tr("Volumen Maestro de Salida", "Master Output Volume") : window.activeDesc
                                 }
                             }
 
@@ -613,11 +613,11 @@ Item {
                         spacing: 0
                         
                         Repeater {
-                            model: ListModel {
-                                ListElement { tabId: "outputs"; icon: "󰓃"; label: "Outputs" } 
-                                ListElement { tabId: "inputs"; icon: "󰍬"; label: "Inputs" }   
-                                ListElement { tabId: "apps"; icon: "󰎆"; label: "Streams" } 
-                            }
+                            model: [
+                                { tabId: "outputs", icon: "󰓃", labelEs: "Salidas",      labelEn: "Outputs" },
+                                { tabId: "inputs",  icon: "󰍬", labelEs: "Entradas",     labelEn: "Inputs" },
+                                { tabId: "apps",    icon: "󰎆", labelEs: "Aplicaciones", labelEn: "Streams" }
+                            ]
                             
                             delegate: Item {
                                 Layout.fillWidth: true
@@ -628,14 +628,14 @@ Item {
                                     spacing: window.s(8)
                                     Text {
                                         font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(18)
-                                        color: window.activeTab === tabId ? window.crust : (tabMa.containsMouse ? window.text : window.subtext0)
-                                        text: icon
+                                        color: window.activeTab === modelData.tabId ? window.crust : (tabMa.containsMouse ? window.text : window.subtext0)
+                                        text: modelData.icon
                                         Behavior on color { ColorAnimation { duration: 200 } }
                                     }
                                     Text {
                                         font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.s(13)
-                                        color: window.activeTab === tabId ? window.crust : (tabMa.containsMouse ? window.text : window.subtext0)
-                                        text: label
+                                        color: window.activeTab === modelData.tabId ? window.crust : (tabMa.containsMouse ? window.text : window.subtext0)
+                                        text: ShellSettings.tr(modelData.labelEs, modelData.labelEn)
                                         Behavior on color { ColorAnimation { duration: 200 } }
                                     }
                                 }
@@ -644,7 +644,7 @@ Item {
                                     id: tabMa
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        window.activeTab = tabId;
+                                        window.activeTab = modelData.tabId;
                                     }
                                 }
                             }
@@ -690,7 +690,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: window.s(10)
                                 Text { Layout.alignment: Qt.AlignHCenter; font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(32); color: window.surface2; text: "󰖁" }
-                                Text { Layout.alignment: Qt.AlignHCenter; font.family: "JetBrains Mono"; font.pixelSize: window.s(14); color: window.overlay0; text: "No active streams" }
+                                Text { Layout.alignment: Qt.AlignHCenter; font.family: "JetBrains Mono"; font.pixelSize: window.s(14); color: window.overlay0; text: ShellSettings.tr("Sin transmisiones activas", "No active streams") }
                             }
                         }
 
@@ -780,7 +780,7 @@ Item {
                                             Layout.fillWidth: true; elide: Text.ElideRight
                                             font.family: "JetBrains Mono"; font.pixelSize: window.s(11)
                                             color: isActiveNode ? Qt.darker(window.crust, 1.5) : window.subtext0
-                                            text: isActiveNode ? "Active Default" : model.name
+                                            text: isActiveNode ? ShellSettings.tr("Predeterminado Activo", "Active Default") : model.name
                                         }
                                     }
                                 }

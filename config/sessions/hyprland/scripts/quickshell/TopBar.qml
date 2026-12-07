@@ -902,7 +902,9 @@ Variants {
                                     Text { 
                                         id: wifiText
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: barWindow.showEthernet ? barWindow.ethStatus : ((barWindow.isWifiOn ? (barWindow.wifiSsid !== "" ? barWindow.wifiSsid : "On") : "Off"))
+                                        text: barWindow.showEthernet
+                                            ? (barWindow.ethStatus === "Connected" ? ShellSettings.tr("Conectado", "Connected") : barWindow.ethStatus)
+                                            : (barWindow.isWifiOn ? (barWindow.wifiSsid !== "" ? barWindow.wifiSsid : ShellSettings.tr("Activo", "On")) : ShellSettings.tr("Apagado", "Off"))
                                         visible: text !== ""
                                         font.family: "JetBrains Mono"; font.pixelSize: barWindow.s(13); font.weight: Font.Black;
                                         color: barWindow.showEthernet ? (barWindow.ethStatus === "Connected" ? mocha.base : mocha.text) : (barWindow.isWifiOn ? mocha.base : mocha.text);

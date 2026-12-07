@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
-RUN_DIR="${XDG_RUNTIME_DIR:-/tmp}/quickshell/coffee"
+RUN_DIR="${XDG_RUNTIME_DIR:-$HOME/.cache}/quickshell/coffee"
 STATE_FILE="$RUN_DIR/active"
 PID_FILE="$RUN_DIR/inhibit.pid"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 mkdir -p "$RUN_DIR"
 
@@ -37,7 +38,7 @@ enable_coffee() {
     touch "$STATE_FILE"
 
     # 5. Notificar al usuario
-    notify-send -a "Modo Café" "Modo Café Activado" "La pantalla no se apagará mientras este modo esté activo." -i "coffee" -t 3000 2>/dev/null || true
+    notify-send -a "$(qs_tr "Modo Café" "Coffee Mode")" "$(qs_tr "Modo Café Activado" "Coffee Mode Enabled")" "$(qs_tr "La pantalla no se apagará mientras este modo esté activo." "Screen sleep is inhibited while active.")" -i "coffee" -t 3000 2>/dev/null || true
 }
 
 disable_coffee() {
@@ -54,7 +55,7 @@ disable_coffee() {
     systemctl --user start hypridle 2>/dev/null || true
 
     # 4. Notificar al usuario
-    notify-send -a "Modo Café" "Modo Café Desactivado" "El bloqueo automático de pantalla vuelve a estar activo." -i "coffee" -t 3000 2>/dev/null || true
+    notify-send -a "$(qs_tr "Modo Café" "Coffee Mode")" "$(qs_tr "Modo Café Desactivado" "Coffee Mode Disabled")" "$(qs_tr "El bloqueo automático de pantalla vuelve a estar activo." "Automatic screen lock is active again.")" -i "coffee" -t 3000 2>/dev/null || true
 }
 
 toggle_coffee() {

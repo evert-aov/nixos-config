@@ -87,10 +87,10 @@ PanelWindow {
         MatugenColors { id: _theme }
 
         readonly property bool isTbate: ShellSettings.tbateMode
-        readonly property color aetherViolet: "#c084fc"
-        readonly property color relicGold: "#f5c97a"
+        readonly property color aetherViolet: Theme.aetherAccent
+        readonly property color relicGold: Theme.relicAccent
 
-        property var blobPalette1: isTbate ? [aetherViolet, relicGold, aetherViolet, "#a855f7", relicGold] : [_theme.mauve, _theme.blue, _theme.peach, _theme.green, _theme.pink]
+        property var blobPalette1: isTbate ? [aetherViolet, relicGold, aetherViolet, Qt.darker(aetherViolet, 1.2), relicGold] : [_theme.mauve, _theme.blue, _theme.peach, _theme.green, _theme.pink]
         property var blobPalette2: isTbate ? [relicGold, aetherViolet, "#7e22ce", relicGold, aetherViolet] : [_theme.sapphire, _theme.teal, _theme.maroon, _theme.yellow, _theme.red]
 
         property real globalOrbitAngle: 0
@@ -190,7 +190,7 @@ PanelWindow {
                     anchors.fill: parent
                     radius: contentWrapper.isTbate ? (10 * popupWindow.uiScale) : popupWindow.layoutConfig.radius
                     color: Theme.raisedBackground
-                    border.color: contentWrapper.isTbate ? Qt.rgba(0.96, 0.79, 0.48, 0.42) : _theme.surface1
+                    border.color: contentWrapper.isTbate ? Qt.alpha(Theme.relicAccent, 0.42) : _theme.surface1
                     border.width: 1
                     clip: true
 
@@ -285,7 +285,7 @@ PanelWindow {
                         spacing: 6 * popupWindow.uiScale
 
                         Text {
-                            text: contentWrapper.isTbate ? ("󱐋  " + (model.appName || "Aether")) : (model.appName || "System")
+                            text: contentWrapper.isTbate ? ("󱐋  " + (model.appName || "Aether")) : (model.appName || ShellSettings.tr("Sistema", "System"))
                             font.family: contentWrapper.isTbate ? "Iosevka Nerd Font" : "JetBrains Mono"
                             font.weight: contentWrapper.isTbate ? Font.Bold : Font.Medium
                             font.pixelSize: 12 * popupWindow.uiScale
@@ -376,7 +376,7 @@ PanelWindow {
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: modelData.text || "Action"
+                                        text: modelData.text || ShellSettings.tr("Abrir", "Action")
                                         font.family: "JetBrains Mono"
                                         font.weight: Font.Bold
                                         font.pixelSize: 12 * popupWindow.uiScale

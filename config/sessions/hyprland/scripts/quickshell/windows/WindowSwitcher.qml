@@ -230,7 +230,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     visible: card.selected
-                                    text: "Vista previa no disponible"
+                                    text: ShellSettings.tr("Vista previa no disponible", "Preview unavailable")
                                     color: theme.subtext0
                                     font.pixelSize: root.s(12)
                                 }
@@ -261,7 +261,7 @@ Item {
             Text {
                 id: emptyLabel
                 anchors.centerIn: parent
-                text: "There are no open windows"
+                text: ShellSettings.tr("No hay ventanas abiertas", "There are no open windows")
                 color: theme.text
                 font.pixelSize: root.s(18)
             }
@@ -289,7 +289,7 @@ Item {
                 font.pixelSize: root.s(28)
             }
             Text {
-                text: "Windows"
+                text: ShellSettings.tr("Ventanas", "Windows")
                 color: theme.text
                 font.pixelSize: root.s(16)
                 font.bold: true
@@ -366,8 +366,8 @@ Item {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: root.selectedAppName + " · Escritorio " + (root.selectedWindow && root.selectedWindow.workspace ? root.selectedWindow.workspace.name : "—")
-                        + "   ·   Tab / ← →   ·   Enter: abrir   ·   Esc: cerrar"
+                    text: root.selectedAppName + " · " + ShellSettings.tr("Escritorio ", "Workspace ") + (root.selectedWindow && root.selectedWindow.workspace ? root.selectedWindow.workspace.name : "—")
+                        + ShellSettings.tr("   ·   Tab / ← →   ·   Enter: abrir   ·   Esc: cerrar", "   ·   Tab / ← →   ·   Enter: focus   ·   Esc: close")
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: theme.subtext0

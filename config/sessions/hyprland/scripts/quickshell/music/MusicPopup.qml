@@ -708,7 +708,7 @@ Item {
                             }
 
                             Text {
-                                text: root.musicData.artist ? "BY " + root.musicData.artist : ""
+                                text: root.musicData.artist ? (ShellSettings.tr("POR ", "BY ") + root.musicData.artist) : ""
                                 color: root.subtext0 // Better matugen match
                                 font.family: "JetBrains Mono"
                                 font.pixelSize: root.s(14)
@@ -730,11 +730,11 @@ Item {
                                         anchors.centerIn: parent
                                         spacing: root.s(6)
                                         Text { text: root.musicData.deviceIcon || "󰓃"; color: root.mauve; font.family: "Iosevka Nerd Font"; font.pixelSize: root.s(14) }
-                                        Text { text: root.musicData.deviceName || "Speaker"; color: root.overlay2; font.family: "JetBrains Mono"; font.pixelSize: root.s(12); font.bold: true }
+                                        Text { text: root.musicData.deviceName || ShellSettings.tr("Altavoz", "Speaker"); color: root.overlay2; font.family: "JetBrains Mono"; font.pixelSize: root.s(12); font.bold: true }
                                     }
                                 }
                                 Text {
-                                    text: "VIA " + (root.musicData.source || "Offline")
+                                    text: ShellSettings.tr("VÍA ", "VIA ") + (root.musicData.source || ShellSettings.tr("Sin conexión", "Offline"))
                                     color: root.overlay2 // Better matugen match
                                     font.family: "JetBrains Mono"
                                     font.pixelSize: root.s(12)
@@ -982,7 +982,7 @@ Item {
                         opacity: root.introEqHeader
                         transform: Translate { y: root.s(15) * (1 - root.introEqHeader) }
 
-                        Text { text: "Equalizer"; color: root.mauve; font.family: "JetBrains Mono"; font.pixelSize: root.s(16); font.bold: true; Layout.fillWidth: true }
+                        Text { text: ShellSettings.tr("Ecualizador", "Equalizer"); color: root.mauve; font.family: "JetBrains Mono"; font.pixelSize: root.s(16); font.bold: true; Layout.fillWidth: true }
                         
                         // Redesigned Apply Button
                         Rectangle {
@@ -1004,7 +1004,7 @@ Item {
                             Text {
                                 id: applyTxt
                                 anchors.centerIn: parent
-                                text: root.eqData.pending ? "Apply" : "Saved"
+                                text: root.eqData.pending ? ShellSettings.tr("Aplicar", "Apply") : ShellSettings.tr("Guardado", "Saved")
                                 color: root.eqData.pending ? root.base : root.subtext0
                                 font.family: "JetBrains Mono"
                                 font.pixelSize: root.s(12)
@@ -1029,7 +1029,7 @@ Item {
                                 }
                             }
                         }
-                        Text { text: root.eqData.preset || "Flat"; color: root.subtext0; font.family: "JetBrains Mono"; font.pixelSize: root.s(14); font.bold: true; Layout.leftMargin: root.s(15) }
+                        Text { text: root.eqData.preset || ShellSettings.tr("Plano", "Flat"); color: root.subtext0; font.family: "JetBrains Mono"; font.pixelSize: root.s(14); font.bold: true; Layout.leftMargin: root.s(15) }
                     }
 
                     // Eq Sliders Container with Canvas Lightning Overlay

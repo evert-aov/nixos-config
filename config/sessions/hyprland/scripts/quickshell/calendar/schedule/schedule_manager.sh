@@ -1,43 +1,46 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# -----------------------------------------------------------------------------
-# CACHING & MIGRATION
-# -----------------------------------------------------------------------------
-source "$(dirname "${BASH_SOURCE[0]}")/../../../caching.sh"
-qs_ensure_cache "schedule"
+scripts=$(dirname "${BASH_SOURCE[0]}")
+source "$scripts/../../../caching.sh"
+qs_ensure_cache schedule
 
-# Keeping the cache in the same place so we don't break anything else
-CACHE_DIR="$QS_CACHE_SCHEDULE"
-CACHE_FILE="${CACHE_DIR}/schedule.json"
-CACHE_LIMIT=600 # 1 Hour
+profile=${QS_SCHEDULE_PROFILE:-"$HOME/.mozilla/firefox/schedule.special"}
+url='https://all.studieplus.dk/skema/?id=id_menu_skema'
+cache="$QS_CACHE_SCHEDULE/schedule.json"
 
-# UPDATED: Script Paths now point to your new Hyprland calendar setup
-UPDATER_SCRIPT="$HOME/.config/hypr/scripts/quickshell/calendar/schedule/get_schedule.py"
-SHELL_NIX="$HOME/.config/hypr/scripts/quickshell/calendar/schedule/shell.nix"
-
-mkdir -p "$CACHE_DIR"
-
-trigger_update() {
-    # PREVENT OVERLAP: Check if the python script is already running
-    if pgrep -f "python3.*get_schedule.py" > /dev/null; then
-        return # Silently exit if an update is already in progress
-    fi
-    
-    nix-shell "$SHELL_NIX" --run "python3 '$UPDATER_SCRIPT'" >/dev/null 2>&1 &
-}
-
-if [ -f "$CACHE_FILE" ]; then
-    cat "$CACHE_FILE"
-    
-    current_time=$(date +%s)
-    file_time=$(stat -c %Y "$CACHE_FILE")
-    age=$((current_time - file_time))
-    
-    if [ "$age" -gt "$CACHE_LIMIT" ]; then
-        trigger_update
-    fi
-else
-    # Valid placeholder with "link"
-    echo '{ "header": "Loading...", "lessons": [], "link": "" }'
-    trigger_update
+if [[ ${1:-} == --connect ]]; then
+    mkdir -p -- "$profile"
+    exec 8>"$QS_RUN_SCHEDULE/login.lock"
+    flock -n 8 || exit 0
+    exec 9>"$QS_RUN_SCHEDULE/update.lock"
+    flock 9
+    firefox --no-remote --profile "$profile" "$url"
+    flock -u 9
+    flock -u 8
+    exec bash "$0" --refresh
 fi
+
+exec 8>"$QS_RUN_SCHEDULE/login.lock"
+if [[ ! -d "$profile" ]] || ! flock -sn 8; then
+    printf '{"status":"signin","header":"Horario sin vincular","lessons":[],"link":""}\n'
+    exit 0
+fi
+
+flock -u 8
+
+# Only one calendar instance refreshes the cache at a time.
+exec 9>"$QS_RUN_SCHEDULE/update.lock"
+flock 9
+if [[ -s "$cache" ]] && jq -e '(.lessons | type) == "array" and .header != "Error"' "$cache" >/dev/null; then
+    jq -c . "$cache"
+    if [[ ${1:-} != --refresh ]] && (( $(date +%s) - $(stat -c %Y "$cache") < 600 )); then
+        exit 0
+    fi
+fi
+
+if ! timeout 180 nix-shell "$scripts/shell.nix" --run "python3 '$scripts/get_schedule.py'" >&2; then
+    printf '{"status":"unavailable","header":"Horario no disponible","lessons":[],"link":""}\n'
+    exit 0
+fi
+jq -c . "$cache"

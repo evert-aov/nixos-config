@@ -687,6 +687,30 @@ Variants {
                                 }
                             }
 
+                            // Customization Language Toggle (ES / EN)
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: uiLangSlimTxt.implicitWidth + barWindow.s(8)
+                                height: barWindow.s(16)
+                                radius: barWindow.s(4)
+                                color: uiLangSlimMa.containsMouse ? barWindow.innerPillHover : Qt.rgba(mocha.mauve.r, mocha.mauve.g, mocha.mauve.b, 0.14)
+                                border.width: 1
+                                border.color: uiLangSlimMa.containsMouse ? mocha.mauve : barWindow.innerBorder
+
+                                Text {
+                                    id: uiLangSlimTxt
+                                    anchors.centerIn: parent
+                                    text: ShellSettings.uiLanguage.toUpperCase()
+                                    font.family: "JetBrains Mono"; font.pixelSize: barWindow.s(9); font.weight: Font.Black
+                                    color: uiLangSlimMa.containsMouse ? mocha.text : mocha.mauve
+                                }
+
+                                MouseArea {
+                                    id: uiLangSlimMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/toggle_language.sh", "toggle"])
+                                }
+                            }
+
                             // Volume
                             Item {
                                 anchors.verticalCenter: parent.verticalCenter

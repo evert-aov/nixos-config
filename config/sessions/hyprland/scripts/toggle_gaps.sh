@@ -3,6 +3,7 @@ set -euo pipefail
 
 SETTINGS_FILE="$HOME/.config/hypr/settings.json"
 mkdir -p "$(dirname "$SETTINGS_FILE")"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 action="${1:-toggle}"
 
@@ -52,8 +53,8 @@ fi
 
 if [[ "$action" != "restore" ]]; then
     if [[ "$state" == "true" ]]; then
-        notify-send -a "Hyprland" -t 1800 "Window Padding" "Disabled (Flush Tiling)" 2>/dev/null || true
+        notify-send -a "Hyprland" -t 1800 "$(qs_tr "Márgenes de Ventana" "Window Padding")" "$(qs_tr "Desactivado (Acoplamiento al borde)" "Disabled (Flush Tiling)")" 2>/dev/null || true
     else
-        notify-send -a "Hyprland" -t 1800 "Window Padding" "Enabled (Standard Gaps)" 2>/dev/null || true
+        notify-send -a "Hyprland" -t 1800 "$(qs_tr "Márgenes de Ventana" "Window Padding")" "$(qs_tr "Activado (Espacios estándar)" "Enabled (Standard Gaps)")" 2>/dev/null || true
     fi
 fi

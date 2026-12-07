@@ -115,7 +115,7 @@ Item {
         };
 
         config.updateJsonBulk(configObj);
-        sh("notify-send 'Quickshell' 'Settings Applied Successfully!'");
+        sh("notify-send 'Quickshell' '" + ShellSettings.tr("Ajustes aplicados correctamente", "Settings Applied Successfully!") + "'");
 
         if (config.workspaceCount !== config.initialWorkspaceCount) {
             sh(`qs -p "${qsScriptsDir}/TopBar.qml" ipc call topbar queueReload`);
@@ -132,19 +132,19 @@ Item {
         
         config.updateEnvBulk(config.weatherEnvPath, envs);
         sh(`rm -rf "${paths.getCacheDir('weather')}"`);
-        sh("notify-send 'Weather' 'API configuration saved successfully!'");
+        sh("notify-send 'Weather' '" + ShellSettings.tr("Configuración de clima guardada", "API configuration saved successfully!") + "'");
     }
 
     function saveAllKeybinds(bindsArray) {
         config.keybindsData = bindsArray;
         config.setSetting("keybinds", bindsArray);
-        sh("notify-send 'Quickshell' 'Keybinds Saved Successfully!'");
+        sh("notify-send 'Quickshell' '" + ShellSettings.tr("Atajos guardados correctamente", "Keybinds Saved Successfully!") + "'");
     }
 
     function saveAllStartup(startupArray) {
         config.startupData = startupArray;
         config.setSetting("startup", startupArray);
-        sh("notify-send 'Quickshell' 'Startup entries saved!'");
+        sh("notify-send 'Quickshell' '" + ShellSettings.tr("Entradas de inicio guardadas", "Startup entries saved!") + "'");
     }
 
     // =========================================================================
@@ -155,7 +155,7 @@ Item {
     function submitMonitorSettings(monitors) {
         if (monitorApplyBusy) return;
         monitorApplyBusy = true;
-        monitorApplyMessage = "Applying display settings…";
+        monitorApplyMessage = ShellSettings.tr("Aplicando configuración de pantalla…", "Applying display settings…");
         monitorApplyProcess.command = ["python3", hyprDir + "/scripts/apply_display_settings.py", JSON.stringify(monitors)];
         monitorApplyProcess.running = true;
     }

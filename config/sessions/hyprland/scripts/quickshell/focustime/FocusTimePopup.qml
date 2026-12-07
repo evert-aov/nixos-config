@@ -46,7 +46,9 @@ Item {
     readonly property color sapphire: _theme.sapphire
     readonly property color blue: _theme.blue
 
-    readonly property var monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    readonly property var monthNames: ShellSettings.uiLanguage === "en"
+        ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        : ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
 
     // -------------------------------------------------------------------------
     // STATE & POLLING PATHS
@@ -517,9 +519,7 @@ Item {
             border.width: 1
             clip: true
 
-            TbateBackdrop {
-                anchors.fill: parent
-            }
+
 
             Rectangle {
                 visible: !ShellSettings.tbateMode
@@ -546,6 +546,20 @@ Item {
                 // ==========================================
                 // 1. HEADER
                 // ==========================================
+                Rectangle {
+                    visible: ShellSettings.tbateMode
+                    Layout.fillWidth: true
+                    implicitHeight: window.s(34)
+                    radius: window.s(8)
+                    color: Theme.guildPaper
+                    Text {
+                        anchors.centerIn: parent
+                        text: ShellSettings.tr("⚔   Gremio de Xyrus · Registro de actividad", "⚔   Xyrus Guild · Activity Log")
+                        font.family: "serif"
+                        font.pixelSize: window.s(18)
+                        color: Theme.guildInk
+                    }
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: window.s(4)
@@ -651,7 +665,7 @@ Item {
                             font.weight: Font.DemiBold
                             font.pixelSize: window.s(18)
                             color: window.text
-                            text: window.isWeekView ? (window.weekRangeStr !== "" ? window.weekRangeStr : "Week Overview") : (window.selectedAppClass !== "" ? `${window.selectedAppName} - ${window.getFancyDate(window.activeDate)}` : window.getFancyDate(window.activeDate))
+                            text: window.isWeekView ? (window.weekRangeStr !== "" ? window.weekRangeStr : ShellSettings.tr("Resumen Semanal", "Week Overview")) : (window.selectedAppClass !== "" ? `${window.selectedAppName} - ${window.getFancyDate(window.activeDate)}` : window.getFancyDate(window.activeDate))
                         }
 
                         Item { Layout.fillWidth: true } // Right Spacer
@@ -722,7 +736,7 @@ Item {
                                         font.weight: Font.DemiBold
                                         font.pixelSize: window.s(14)
                                         color: window.subtext0
-                                        text: "Daily average"
+                                        text: ShellSettings.tr("Promedio diario", "Daily average")
                                     }
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
@@ -821,7 +835,7 @@ Item {
                                         font.weight: Font.DemiBold
                                         font.pixelSize: window.s(15)
                                         color: window.overlay0
-                                        text: (window.totalSeconds === 0 && window.yesterdaySeconds === 0) ? "No data" : "Same time"
+                                        text: (window.totalSeconds === 0 && window.yesterdaySeconds === 0) ? ShellSettings.tr("Sin datos", "No data") : ShellSettings.tr("Mismo tiempo", "Same time")
                                         visible: (window.totalSeconds === 0 && window.yesterdaySeconds === 0) || window.totalSeconds === window.yesterdaySeconds
                                     }
                                 }
@@ -1149,7 +1163,7 @@ Item {
                                         font.weight: Font.DemiBold
                                         font.pixelSize: window.s(14)
                                         color: window.text
-                                        text: "Daily usage"
+                                        text: ShellSettings.tr("Uso diario", "Daily usage")
                                     }
 
                                     RowLayout {
@@ -1263,7 +1277,9 @@ Item {
                                                 transform: Translate { x: window.s(-20) * (1 - introMidLeft) + (dayIndex * window.s(5) * (1 - introMidLeft)) }
 
                                                 Text {
-                                                    text: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][dayIndex]
+                                                    text: (ShellSettings.uiLanguage === "en"
+                                                        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                                                        : ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"])[dayIndex]
                                                     font.family: "JetBrains Mono"
                                                     font.weight: Font.Normal
                                                     font.pixelSize: window.s(12)
@@ -1361,7 +1377,7 @@ Item {
                                                 font.weight: Font.Medium
                                                 font.pixelSize: window.s(12)
                                                 color: window.subtext0
-                                                text: "Daily average"
+                                                text: ShellSettings.tr("Promedio diario", "Daily average")
                                             }
                                             Text {
                                                 Layout.alignment: Qt.AlignHCenter
@@ -1390,7 +1406,7 @@ Item {
                                                 font.weight: Font.Medium
                                                 font.pixelSize: window.s(12)
                                                 color: window.subtext0
-                                                text: "Peak hours"
+                                                text: ShellSettings.tr("Horas pico", "Peak hours")
                                             }
                                             Text {
                                                 Layout.alignment: Qt.AlignHCenter

@@ -122,9 +122,9 @@ function fetch() {
     local logo_json=""
     
     if [[ "$TERM" == *kitty* || -n "${KITTY_WINDOW_ID:-}" ]] && [ -d "$image_dir" ] && [ "$(ls -A "$image_dir" 2>/dev/null)" ]; then
-        # Prioriza retratos de TBATE/Arthur en ~/Pictures/fastfetch (si existen)
+        # Prioriza retratos de TBATE (Arthur, Sylvie, Seris/Eris, Tessia, Regis) en ~/Pictures/fastfetch
         local random_img
-        random_img=$(find "$image_dir" -type f \( -iname '*arthur*' -o -iname '*tbate*' -o -iname '*sylvie*' -o -iname '*regis*' \) | shuf -n 1)
+        random_img=$(find "$image_dir" -type f \( -iname '*arthur*' -o -iname '*tbate*' -o -iname '*sylvie*' -o -iname '*regis*' -o -iname '*seris*' -o -iname '*eris*' -o -iname '*tessia*' \) | shuf -n 1)
         if [ -z "$random_img" ]; then
             random_img=$(find "$image_dir" -type f | shuf -n 1)
         fi
@@ -187,10 +187,18 @@ with open(os.environ["OUT_FILE"], "w") as f:
 '
 
     # Run Fastfetch instantly using the generated config
-    fastfetch -c "$config_path"
+    command fastfetch -c "$config_path" "$@"
     local fetch_result=$?
     rm -f -- "$config_path"
     return "$fetch_result"
+}
+
+fastfetch() {
+    if [[ $# -eq 0 ]]; then
+        fetch
+    else
+        command fastfetch "$@"
+    fi
 }
  
 pasteimg() {

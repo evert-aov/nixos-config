@@ -3,6 +3,7 @@ set -euo pipefail
 
 SETTINGS_FILE="$HOME/.config/hypr/settings.json"
 mkdir -p "$(dirname "$SETTINGS_FILE")"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 next_style=$(python3 - "$SETTINGS_FILE" <<'PY'
 import json, os, sys
@@ -36,8 +37,8 @@ PY
 
 case "$next_style" in
     tbate)   label="TBATE Aether Core" ;;
-    slim)    label="Slim Glass" ;;
-    islands) label="Classic Islands" ;;
+    slim)    label="$(qs_tr "Cristal Slim" "Slim Glass")" ;;
+    islands) label="$(qs_tr "Islas Clásicas" "Classic Islands")" ;;
     *)       label="$next_style" ;;
 esac
-notify-send -a "Quickshell" -t 2000 "Shell Style" "Switched to $label" 2>/dev/null || true
+notify-send -a "Quickshell" -t 2000 "$(qs_tr "Estilo de Barra" "Shell Style")" "$(qs_tr "Cambiado a " "Switched to ")$label" 2>/dev/null || true

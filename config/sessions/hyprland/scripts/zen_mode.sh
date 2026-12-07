@@ -5,6 +5,7 @@ SETTINGS_FILE="$HOME/.config/hypr/settings.json"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
 DND_FILE="$CACHE_DIR/dnd/state"
 PREV_GAPS_FILE="$CACHE_DIR/zen_prev_nogaps"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 mkdir -p "$(dirname "$SETTINGS_FILE")" "$(dirname "$DND_FILE")"
 
@@ -55,7 +56,7 @@ if [[ "$zen_state" == "true" ]]; then
     printf '1\n' > "$DND_FILE"
     bash "$HOME/.config/hypr/scripts/toggle_gaps.sh" on >/dev/null 2>&1 || true
     bash "$HOME/.config/hypr/scripts/coffee.sh" --enable >/dev/null 2>&1 || true
-    notify-send -a "Zen Mode" -t 2000 "Modo Zen Activado" "Barra oculta, sin padding, DND y Cafe activos (Super+Shift+Z para salir)" 2>/dev/null || true
+    notify-send -a "Zen Mode" -t 2000 "$(qs_tr "Modo Zen Activado" "Zen Mode Enabled")" "$(qs_tr "Barra oculta, sin padding, DND y Café activos (Super+Shift+Z para salir)" "Bar hidden, flush layout, DND and Coffee active (Super+Shift+Z to exit)")" 2>/dev/null || true
 else
     printf '0\n' > "$DND_FILE"
     restore_nogaps="false"
@@ -66,5 +67,5 @@ else
         bash "$HOME/.config/hypr/scripts/toggle_gaps.sh" off >/dev/null 2>&1 || true
     fi
     bash "$HOME/.config/hypr/scripts/coffee.sh" --disable >/dev/null 2>&1 || true
-    notify-send -a "Zen Mode" -t 2000 "Modo Zen Desactivado" "Escritorio restaurado." 2>/dev/null || true
+    notify-send -a "Zen Mode" -t 2000 "$(qs_tr "Modo Zen Desactivado" "Zen Mode Disabled")" "$(qs_tr "Escritorio restaurado." "Desktop restored.")" 2>/dev/null || true
 fi

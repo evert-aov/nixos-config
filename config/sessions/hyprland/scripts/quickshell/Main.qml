@@ -7,6 +7,8 @@ import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import "WindowRegistry.js" as Registry
 
+// Register the calendar's sibling types before StackView loads its URL.
+import "calendar" as CalendarWidgets
 import "notifications" as Notifs
 
 PanelWindow {
@@ -31,6 +33,7 @@ PanelWindow {
             let effectivelyActive = isClosing ? "hidden" : masterWindow.currentActive;
 
             if (cmd === "close") {
+                if (targetWidget === "auto" && masterWindow.isGuidePinned) return;
                 switchWidget("hidden", "");
             } else if (cmd === "toggle" || cmd === "open") {
                 delayedClear.stop();
@@ -66,8 +69,10 @@ PanelWindow {
         }
     }
 
+    readonly property bool isGuidePinned: masterWindow.currentActive === "guide"
+
     WlrLayershell.namespace: "qs-master"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: masterWindow.isGuidePinned ? WlrLayer.Top : WlrLayer.Overlay
 
     exclusionMode: ExclusionMode.Ignore
     focusable: true
@@ -77,7 +82,10 @@ PanelWindow {
 
     visible: isVisible
 
-    mask: Region { item: topBarHole; intersection: Intersection.Xor }
+    mask: Region {
+        item: masterWindow.isGuidePinned ? animatedBox : topBarHole
+        intersection: masterWindow.isGuidePinned ? Intersection.Combine : Intersection.Xor
+    }
 
     Item {
         id: topBarHole
@@ -101,7 +109,7 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        enabled: masterWindow.isVisible
+        enabled: masterWindow.isVisible && !masterWindow.isGuidePinned
         onClicked: switchWidget("hidden", "")
     }
 
@@ -312,6 +320,7 @@ PanelWindow {
     // --- ANIMATED BOUNDING BOX
     // =========================================================
     Item {
+        id: animatedBox
         x: masterWindow.animX
         y: masterWindow.animY
         width:  masterWindow.animW

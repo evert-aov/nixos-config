@@ -24,7 +24,7 @@ fi
 
 if [[ "$ACTION" =~ ^[0-9]+$ ]]; then
     # Send IPC command directly to Main.qml via Quickshell's native IPC handler
-    quickshell -p "$SHELL_QML_PATH" ipc call main handleCommand "close" "" "" >/dev/null 2>&1
+    quickshell -p "$SHELL_QML_PATH" ipc call main handleCommand "close" "auto" "" >/dev/null 2>&1
 
     if [[ "$TARGET" == "move" ]]; then
         hyprctl dispatch "hl.dsp.window.move({ workspace = '$ACTION' })" >/dev/null 2>&1

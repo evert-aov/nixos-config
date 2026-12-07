@@ -98,16 +98,24 @@ Item {
     property string themeMode: "dark"
     property int batThreshold: 80
     readonly property bool isTbate: ShellSettings.tbateMode
-    readonly property color aetherViolet: "#c084fc"
-    readonly property color relicGold: "#f5c97a"
+    readonly property color aetherViolet: Theme.aetherAccent
+    readonly property color relicGold: Theme.relicAccent
 
     readonly property string tbateCoreStage: {
-        if (isCharging) return "ABSORBING AETHER";
-        if (batCapacity >= 90) return "AETHER CORE · LAYER III";
-        if (batCapacity >= 65) return "AETHER CORE · LAYER II";
-        if (batCapacity >= 35) return "AETHER CORE · LAYER I";
-        if (batCapacity >= 15) return "CORE DEPLETING";
-        return "CORE FRACTURED";
+        if (isCharging) return ShellSettings.tr("ABSORBIENDO ÉTER", "ABSORBING AETHER");
+        if (batCapacity >= 90) return ShellSettings.tr("NÚCLEO DE ÉTER · CAPA III", "AETHER CORE · LAYER III");
+        if (batCapacity >= 65) return ShellSettings.tr("NÚCLEO DE ÉTER · CAPA II", "AETHER CORE · LAYER II");
+        if (batCapacity >= 35) return ShellSettings.tr("NÚCLEO DE ÉTER · CAPA I", "AETHER CORE · LAYER I");
+        if (batCapacity >= 15) return ShellSettings.tr("NÚCLEO AGOTÁNDOSE", "CORE DEPLETING");
+        return ShellSettings.tr("NÚCLEO FRACTURADO", "CORE FRACTURED");
+    }
+
+    function localizedBatStatus(st) {
+        if (st === "Charging") return ShellSettings.tr("CARGANDO", "CHARGING");
+        if (st === "Discharging") return ShellSettings.tr("DESCARGANDO", "DISCHARGING");
+        if (st === "Not charging") return ShellSettings.tr("EN REPOSO", "NOT CHARGING");
+        if (st === "Full") return ShellSettings.tr("COMPLETA", "FULL");
+        return st ? st.toUpperCase() : "";
     }
     
     property int upHours: 0
@@ -417,7 +425,9 @@ Item {
                             opacity: introTop
 
                             Text {
-                                text: window.isTbate ? "󱐋 Relic Echoes" : "Notifications"
+                                text: window.isTbate
+                                    ? ShellSettings.tr("󱐋 Ecos de Reliquia", "󱐋 Relic Echoes")
+                                    : ShellSettings.tr("Notificaciones", "Notifications")
                                 font.family: window.isTbate ? "Iosevka Nerd Font" : "JetBrains Mono"
                                 font.weight: Font.Black
                                 font.pixelSize: window.s(18)
@@ -448,7 +458,7 @@ Item {
 
                                     Text {
                                         id: dndText
-                                        text: window.dndEnabled ? "Silent" : "Mute"
+                                        text: window.dndEnabled ? ShellSettings.tr("Silencio", "Silent") : ShellSettings.tr("Silenciar", "Mute")
                                         font.family: "JetBrains Mono"
                                         font.weight: Font.Bold
                                         font.pixelSize: window.s(13)
@@ -489,7 +499,9 @@ Item {
                             font.weight: Font.Medium
                             font.pixelSize: window.s(14)
                             color: window.overlay0
-                            text: window.isTbate ? "The Relictombs are silent." : "You're all caught up."
+                            text: window.isTbate
+                                ? ShellSettings.tr("Las Relictombs están en silencio.", "The Relictombs are silent.")
+                                : ShellSettings.tr("Sin notificaciones nuevas.", "You're all caught up.")
                             visible: !notifModel || notifModel.count === 0
                             opacity: introNotifs
                         }
@@ -985,6 +997,55 @@ Item {
                         }
                     }
 
+                    // Top-left UI Language Toggle Pill (to the left of batCareBtn)
+                    Rectangle {
+                        id: langToggleBtn
+                        z: 10
+                        anchors.verticalCenter: batCareBtn.verticalCenter
+                        anchors.right: batCareBtn.left
+                        anchors.rightMargin: window.s(10)
+                        width: langBtnRow.implicitWidth + window.s(20)
+                        height: window.s(44); radius: window.s(14)
+                        color: langToggleMa.containsMouse ? window.surface1 : window.surface0
+                        border.color: langToggleMa.containsMouse ? window.mauve : window.surface1
+                        border.width: 1
+                        clip: true
+
+                        transform: Translate { y: window.s(-20) * (1.0 - introTop) }
+                        opacity: introTop
+
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                        Row {
+                            id: langBtnRow
+                            anchors.centerIn: parent
+                            spacing: window.s(6)
+
+                            Text {
+                                font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(15)
+                                color: window.isTbate ? window.relicGold : window.mauve
+                                text: "󰗊"
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                text: ShellSettings.uiLanguage.toUpperCase()
+                                font.family: "JetBrains Mono"
+                                font.weight: Font.Bold
+                                font.pixelSize: window.s(12)
+                                color: window.text
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: langToggleMa
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/toggle_language.sh", "toggle"])
+                        }
+                    }
+
                     // Top-right light/dark theme toggle pill (to the left of logoutBtn)
                     Rectangle {
                         id: themeToggleBtn
@@ -1020,7 +1081,7 @@ Item {
 
                             Text {
                                 id: themeModeText
-                                text: window.themeMode === "light" ? "Light" : "Dark"
+                                text: window.themeMode === "light" ? ShellSettings.tr("Claro", "Light") : ShellSettings.tr("Oscuro", "Dark")
                                 font.family: "JetBrains Mono"
                                 font.weight: Font.Bold
                                 font.pixelSize: window.s(12)
@@ -1322,7 +1383,7 @@ Item {
                                                     ? Qt.tint(window.green, Qt.rgba(1, 1, 1, parent.textPulse * 0.4)) 
                                                     : (centralCore.isDangerState ? Qt.tint(window.red, Qt.rgba(1, 1, 1, parent.textPulse * 0.3)) : window.subtext0))
                                         
-                                        text: window.isTbate ? window.tbateCoreStage : window.batStatus.toUpperCase()
+                                        text: window.isTbate ? window.tbateCoreStage : window.localizedBatStatus(window.batStatus)
                                         Behavior on color { ColorAnimation { duration: 300 } }
                                     }
                                 }
@@ -1749,12 +1810,12 @@ Item {
                                     spacing: 0
 
                                     Repeater {
-                                        model: ListModel {
-                                            ListElement { name: "normal"; icon: "󰖨"; label: "Norm"; tbateLabel: "Pure" }
-                                            ListElement { name: "cool"; icon: "󰜗"; label: "Cool"; tbateLabel: "Frost" }
-                                            ListElement { name: "read"; icon: "󰂺"; label: "Read"; tbateLabel: "Tome" }
-                                            ListElement { name: "night"; icon: "󰖔"; label: "Night"; tbateLabel: "Void" }
-                                        }
+                                        model: [
+                                            { name: "normal", icon: "󰖨", labelEs: "Norm",  labelEn: "Norm",  tbateEs: "Puro",  tbateEn: "Pure" },
+                                            { name: "cool",   icon: "󰜗", labelEs: "Frío",  labelEn: "Cool",  tbateEs: "Hielo", tbateEn: "Frost" },
+                                            { name: "read",   icon: "󰂺", labelEs: "Leer",  labelEn: "Read",  tbateEs: "Tomo",  tbateEn: "Tome" },
+                                            { name: "night",  icon: "󰖔", labelEs: "Noche", labelEn: "Night", tbateEs: "Vacío", tbateEn: "Void" }
+                                        ]
 
                                         delegate: Item {
                                             Layout.fillWidth: true
@@ -1765,14 +1826,14 @@ Item {
                                                 spacing: window.s(5)
                                                 Text {
                                                     font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(16)
-                                                    color: window.displayTone === name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
-                                                    text: icon
+                                                    color: window.displayTone === modelData.name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
+                                                    text: modelData.icon
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                                 Text {
                                                     font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.s(11)
-                                                    color: window.displayTone === name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
-                                                    text: window.isTbate ? tbateLabel : label
+                                                    color: window.displayTone === modelData.name ? window.crust : (toneMa.containsMouse ? window.text : window.subtext0)
+                                                    text: window.isTbate ? ShellSettings.tr(modelData.tbateEs, modelData.tbateEn) : ShellSettings.tr(modelData.labelEs, modelData.labelEn)
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                             }
@@ -1781,8 +1842,8 @@ Item {
                                                 id: toneMa
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    window.displayTone = name;
-                                                    Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/display_tone.sh set " + name]);
+                                                    window.displayTone = modelData.name;
+                                                    Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/display_tone.sh set " + modelData.name]);
                                                 }
                                             }
                                         }
@@ -1828,11 +1889,11 @@ Item {
                                     spacing: 0
                                     
                                     Repeater {
-                                        model: ListModel {
-                                            ListElement { name: "performance"; icon: "󰓅"; tbateIcon: "󱐋"; label: "Perform"; tbateLabel: "Realmheart" }
-                                            ListElement { name: "balanced"; icon: "󰗑"; tbateIcon: "󰓥"; label: "Balance"; tbateLabel: "God Step" }
-                                            ListElement { name: "power-saver"; icon: "󰌪"; tbateIcon: "󰋙"; label: "Saver"; tbateLabel: "Dormant" }
-                                        }
+                                        model: [
+                                            { name: "performance", icon: "󰓅", tbateIcon: "󱐋", labelEs: "Máximo",   labelEn: "Perform", tbateEs: "Realmheart", tbateEn: "Realmheart" },
+                                            { name: "balanced",    icon: "󰗑", tbateIcon: "󰓥", labelEs: "Balance",  labelEn: "Balance", tbateEs: "God Step",   tbateEn: "God Step" },
+                                            { name: "power-saver", icon: "󰌪", tbateIcon: "󰋙", labelEs: "Ahorro",   labelEn: "Saver",   tbateEs: "Latente",    tbateEn: "Dormant" }
+                                        ]
                                         
                                         delegate: Item {
                                             Layout.fillWidth: true
@@ -1843,14 +1904,14 @@ Item {
                                                 spacing: window.s(6)
                                                 Text {
                                                     font.family: "Iosevka Nerd Font"; font.pixelSize: window.s(17)
-                                                    color: window.powerProfile === name ? window.crust : (profileMa.containsMouse ? window.text : window.subtext0)
-                                                    text: window.isTbate ? tbateIcon : icon
+                                                    color: window.powerProfile === modelData.name ? window.crust : (profileMa.containsMouse ? window.text : window.subtext0)
+                                                    text: window.isTbate ? modelData.tbateIcon : modelData.icon
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                                 Text {
                                                     font.family: "JetBrains Mono"; font.weight: Font.Black; font.pixelSize: window.isTbate ? window.s(11) : window.s(13)
-                                                    color: window.powerProfile === name ? window.crust : (profileMa.containsMouse ? window.text : window.subtext0)
-                                                    text: window.isTbate ? tbateLabel : label
+                                                    color: window.powerProfile === modelData.name ? window.crust : (profileMa.containsMouse ? window.text : window.subtext0)
+                                                    text: window.isTbate ? ShellSettings.tr(modelData.tbateEs, modelData.tbateEn) : ShellSettings.tr(modelData.labelEs, modelData.labelEn)
                                                     Behavior on color { ColorAnimation { duration: 200 } }
                                                 }
                                             }
@@ -1858,7 +1919,7 @@ Item {
                                             MouseArea {
                                                 id: profileMa
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: { Quickshell.execDetached(["powerprofilesctl", "set", name]); sysPoller.running = true; }
+                                                onClicked: { Quickshell.execDetached(["powerprofilesctl", "set", modelData.name]); sysPoller.running = true; }
                                             }
                                         }
                                     }

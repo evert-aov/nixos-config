@@ -58,13 +58,13 @@ Variants {
             }
 
             // TBATE Novel/Manhwa Aether Core & Relic Gold accents
-            readonly property color aetherViolet: "#c084fc"
-            readonly property color relicGold: "#f5c97a"
+            readonly property color aetherViolet: Theme.aetherAccent
+            readonly property color relicGold: Theme.relicAccent
             readonly property color abyssObsidian: Qt.rgba(mocha.base.r, mocha.base.g, mocha.base.b, 0.82)
-            readonly property color runeBorder: Qt.rgba(0.96, 0.79, 0.48, 0.30)
+            readonly property color runeBorder: Qt.alpha(Theme.relicAccent, 0.30)
             readonly property color innerPill: Qt.rgba(mocha.crust.r, mocha.crust.g, mocha.crust.b, 0.56)
             readonly property color innerPillHover: Qt.rgba(mocha.surface1.r, mocha.surface1.g, mocha.surface1.b, 0.72)
-            readonly property color innerBorder: Qt.rgba(0.75, 0.52, 0.99, 0.22)
+            readonly property color innerBorder: Qt.alpha(Theme.aetherAccent, 0.22)
 
             // Live Data Bindings from BarData
             readonly property bool isRecording: BarData.isRecording
@@ -146,9 +146,9 @@ Variants {
                     anchors.rightMargin: parent.radius
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(0.75, 0.52, 0.99, 0.35) }
-                        GradientStop { position: 0.5; color: Qt.rgba(0.96, 0.79, 0.48, 0.55) }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.75, 0.52, 0.99, 0.35) }
+                        GradientStop { position: 0.0; color: Qt.alpha(Theme.aetherAccent, 0.35) }
+                        GradientStop { position: 0.5; color: Qt.alpha(Theme.relicAccent, 0.55) }
+                        GradientStop { position: 1.0; color: Qt.alpha(Theme.aetherAccent, 0.35) }
                     }
                 }
 
@@ -161,9 +161,9 @@ Variants {
                     height: 1
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(0.75, 0.52, 0.99, 0.45) }
-                        GradientStop { position: 0.5; color: Qt.rgba(0.96, 0.79, 0.48, 0.60) }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.75, 0.52, 0.99, 0.45) }
+                        GradientStop { position: 0.0; color: Qt.alpha(Theme.aetherAccent, 0.45) }
+                        GradientStop { position: 0.5; color: Qt.alpha(Theme.relicAccent, 0.60) }
+                        GradientStop { position: 1.0; color: Qt.alpha(Theme.aetherAccent, 0.45) }
                     }
                 }
 
@@ -208,6 +208,23 @@ Variants {
                                 }
                             }
 
+                            // Sylvie Leywin Assistant (Super + H)
+                            Rectangle {
+                                width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
+                                color: sylvieMa.containsMouse ? barWindow.innerPillHover : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰋗"
+                                    font.family: "Iosevka Nerd Font"; font.pixelSize: barWindow.s(13)
+                                    color: sylvieMa.containsMouse ? barWindow.aetherViolet : barWindow.relicGold
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                }
+                                MouseArea {
+                                    id: sylvieMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: Quickshell.execDetached(["bash", "-c", "~/.config/hypr/scripts/qs_manager.sh toggle guide"])
+                                }
+                            }
+
                             // Wallpaper / Realm Scenery
                             Rectangle {
                                 width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
@@ -246,7 +263,7 @@ Variants {
                             Rectangle {
                                 width: barWindow.s(22); height: barWindow.s(20); radius: barWindow.itemRadius
                                 color: ShellSettings.noGaps
-                                    ? Qt.rgba(0.75, 0.52, 0.99, 0.28)
+                                    ? Qt.alpha(Theme.aetherAccent, 0.28)
                                     : (gapsMa.containsMouse ? barWindow.innerPillHover : "transparent")
                                 Text {
                                     anchors.centerIn: parent
@@ -292,8 +309,8 @@ Variants {
                                     color: isActive
                                         ? barWindow.aetherViolet
                                         : (isHovered
-                                            ? Qt.rgba(0.75, 0.52, 0.99, 0.24)
-                                            : (isOccupied ? Qt.rgba(0.75, 0.52, 0.99, 0.14) : "transparent"))
+                                            ? Qt.alpha(Theme.aetherAccent, 0.24)
+                                            : (isOccupied ? Qt.alpha(Theme.aetherAccent, 0.14) : "transparent"))
                                     border.width: isActive ? 1 : 0
                                     border.color: barWindow.relicGold
                                     Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -685,6 +702,30 @@ Variants {
                                 }
                             }
 
+                            // Customization Language Toggle (ES / EN)
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: uiLangTxt.implicitWidth + barWindow.s(8)
+                                height: barWindow.s(16)
+                                radius: barWindow.s(4)
+                                color: uiLangMa.containsMouse ? barWindow.innerPillHover : Qt.alpha(barWindow.aetherViolet, 0.14)
+                                border.width: 1
+                                border.color: uiLangMa.containsMouse ? barWindow.relicGold : Qt.alpha(barWindow.aetherViolet, 0.40)
+
+                                Text {
+                                    id: uiLangTxt
+                                    anchors.centerIn: parent
+                                    text: ShellSettings.uiLanguage.toUpperCase()
+                                    font.family: "JetBrains Mono"; font.pixelSize: barWindow.s(9); font.weight: Font.Black
+                                    color: uiLangMa.containsMouse ? barWindow.relicGold : barWindow.aetherViolet
+                                }
+
+                                MouseArea {
+                                    id: uiLangMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/toggle_language.sh", "toggle"])
+                                }
+                            }
+
                             // Volume
                             Item {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -800,7 +841,7 @@ Variants {
 
                             Rectangle {
                                 width: barWindow.s(20); height: barWindow.s(20); radius: barWindow.itemRadius
-                                color: pwrMa.containsMouse ? Qt.rgba(0.75, 0.52, 0.99, 0.28) : "transparent"
+                                color: pwrMa.containsMouse ? Qt.alpha(Theme.aetherAccent, 0.28) : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: ""

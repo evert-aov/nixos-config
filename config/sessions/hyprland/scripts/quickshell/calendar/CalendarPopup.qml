@@ -10,6 +10,17 @@ import "../"
 Item {
     id: window
 
+    property bool diaryOpen: false
+    Loader {
+        anchors.fill: parent
+        z: 100
+        active: window.diaryOpen && ShellSettings.tbateMode
+        sourceComponent: DiaryPage {
+            sf: window.sf
+            scriptsDir: window.scriptsDir
+            onClosePage: window.diaryOpen = false
+        }
+    }
     Caching { id: paths }
 
     // --- Responsive Scaling Logic ---
@@ -32,7 +43,7 @@ Item {
     // -------------------------------------------------------------------------
     // DYNAMIC MASTER WINDOW SCALING (Fixes Window Clipping)
     // -------------------------------------------------------------------------
-    property real targetMasterHeight: window.scheduleModuleExists ? Math.round(750 * window.sf) : Math.round(510 * window.sf)
+    property real targetMasterHeight: Math.round((510 + agendaHeight) * window.sf)
     property real targetMasterWidth: Math.round(1450 * window.sf)
     
     onTargetMasterHeightChanged: {
@@ -372,10 +383,11 @@ Item {
     // SCHEDULE DATA & CONDITIONAL RENDERING
     // -------------------------------------------------------------------------
     property bool scheduleModuleExists: false
-    property var scheduleData: { "header": "Loading Schedule...", "link": "", "lessons": [] }
+    property var scheduleData: ({status: "loading", header: "Consultando horario…", link: "", lessons: []})
+    readonly property real agendaHeight: !scheduleModuleExists ? 0 : ShellSettings.tbateMode && !scheduleData.lessons.length ? 156 : 240
 
     // Dynamic offset based on whether the schedule module exists
-    property real centerOffset: window.scheduleModuleExists ? Math.round(-100 * window.sf) : 0
+    property real centerOffset: window.scheduleModuleExists ? Math.round((20 - agendaHeight / 2) * window.sf) : 0
     Behavior on centerOffset { NumberAnimation { duration: 600; easing.type: Easing.OutQuart } }
 
     // Check if the schedule manager script actually exists before doing anything
@@ -400,18 +412,25 @@ Item {
         id: schedulePoller
         command: ["bash", window.scriptsDir + "/schedule/schedule_manager.sh"]
         running: false // Handled by schedulePathChecker
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let txt = this.text.trim();
-                if (txt !== "") {
-                    try { window.scheduleData = JSON.parse(txt); } catch(e) { console.log("Schedule Parse Error:", e); }
-                }
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const result = JSON.parse(data)
+                    if (Array.isArray(result.lessons)) window.scheduleData = result
+                } catch (error) { console.warn("Respuesta de horario inválida", error) }
             }
         }
     }
 
+    function openSchedule() {
+        if (scheduleData.status === "signin")
+            Quickshell.execDetached(["bash", scriptsDir + "/schedule/schedule_manager.sh", "--connect"])
+        else if (scheduleData.link)
+            Quickshell.execDetached(["xdg-open", scheduleData.link])
+    }
+
     Timer {
-        interval: 600000 
+        interval: window.scheduleData.status === "signin" ? 15000 : 600000
         // Only run the timer if the module actually exists
         running: window.scheduleModuleExists; repeat: true
         onTriggered: schedulePoller.running = true
@@ -422,7 +441,14 @@ Item {
     // -------------------------------------------------------------------------
     property int monthOffset: 0
     property int targetMonthOffset: 0
-    property string targetMonthName: ""
+    property int targetMonthIdx: 0
+    property int targetYearNum: 2026
+    readonly property string targetMonthName: {
+        const esMonths = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+        const enMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        let arr = ShellSettings.uiLanguage === "en" ? enMonths : esMonths;
+        return (arr[window.targetMonthIdx] || "") + " " + window.targetYearNum;
+    }
     ListModel { id: calendarModel }
 
     property real calendarContentOpacity: 1.0
@@ -472,7 +498,8 @@ Item {
         let isRealCurrentMonth = (actualToday.getMonth() === targetMonth && actualToday.getFullYear() === targetYear);
         let todayDate = actualToday.getDate();
 
-        window.targetMonthName = Qt.formatDateTime(d, "MMMM yyyy");
+        window.targetMonthIdx = targetMonth;
+        window.targetYearNum = targetYear;
 
         let firstDay = new Date(targetYear, targetMonth, 1).getDay();
         firstDay = (firstDay === 0) ? 6 : firstDay - 1; 
@@ -505,13 +532,14 @@ Item {
     // -------------------------------------------------------------------------
     Item {
         anchors.fill: parent
+        enabled: !window.diaryOpen || !ShellSettings.tbateMode
         scale: 0.95 + (0.05 * introMain)
         opacity: introMain
 
         Rectangle {
             anchors.fill: parent
             radius: Math.round(20 * window.sf)
-            color: Theme.panelBackground
+            color: ShellSettings.tbateMode ? Qt.alpha(Theme.base, 0.96) : Theme.panelBackground
             border.color: window.surface0
             border.width: 1
             clip: true
@@ -709,7 +737,17 @@ Item {
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatDateTime(window.currentTime, "dddd, MMMM dd")
+                        text: {
+                            const esDays = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+                            const enDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                            const esMonths = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+                            const enMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                            let d = window.currentTime;
+                            let dd = String(d.getDate()).padStart(2, "0");
+                            return ShellSettings.uiLanguage === "en"
+                                ? (enDays[d.getDay()] + ", " + enMonths[d.getMonth()] + " " + dd)
+                                : (esDays[d.getDay()] + ", " + dd + " de " + esMonths[d.getMonth()]);
+                        }
                         font.family: "JetBrains Mono"
                         font.weight: Font.Bold
                         font.pixelSize: Math.round(16 * window.sf)
@@ -876,10 +914,13 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: Math.round(32 * window.sf); Layout.preferredHeight: Math.round(32 * window.sf); radius: Math.round(16 * window.sf)
                             color: diaryMa.containsMouse ? window.surface1 : "transparent"
-                            Text { anchors.centerIn: parent; text: "+"; font.family: "Iosevka Nerd Font"; color: diaryMa.containsMouse ? window.mauve : window.text; font.pixelSize: Math.round(32 * window.sf) }
+                            Text { anchors.centerIn: parent; text: ShellSettings.tbateMode ? "󰂺" : "+"; font.family: "Iosevka Nerd Font"; color: diaryMa.containsMouse ? window.mauve : window.text; font.pixelSize: Math.round(32 * window.sf) }
                             MouseArea { 
                                 id: diaryMa; anchors.fill: parent; hoverEnabled: true; 
-                                onClicked: Quickshell.execDetached(["bash", window.scriptsDir + "/diary_manager.sh"]) 
+                                onClicked: {
+                                    if (ShellSettings.tbateMode) window.diaryOpen = true
+                                    else Quickshell.execDetached(["bash", window.scriptsDir + "/diary_manager.sh"])
+                                }
                             }
                             Behavior on color { ColorAnimation { duration: 150 } }
                         }
@@ -888,7 +929,9 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Repeater {
-                            model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                            model: ShellSettings.uiLanguage === "en"
+                                ? ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                                : ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData
@@ -988,7 +1031,7 @@ Item {
                         Text {
                             Layout.fillWidth: true 
                             horizontalAlignment: Text.AlignHCenter 
-                            text: window.weatherData && window.weatherData.forecast[window.weatherView] ? window.weatherData.forecast[window.weatherView].day_full.toUpperCase() : "LOADING..."
+                            text: window.weatherData && window.weatherData.forecast[window.weatherView] ? window.weatherData.forecast[window.weatherView].day_full.toUpperCase() : ShellSettings.tr("CARGANDO...", "LOADING...")
                             font.family: "JetBrains Mono"
                             font.weight: Font.Black
                             font.pixelSize: Math.round(16 * window.sf)
@@ -1028,7 +1071,7 @@ Item {
                             font.family: "JetBrains Mono"
                             font.weight: Font.Black
                             font.pixelSize: Math.round(84 * window.sf)
-                            color: window.tempGlowColor
+                            color: ShellSettings.tbateMode && !window.isTempAnimating ? Theme.relicAccent : window.tempGlowColor
                             style: Text.Outline; 
                             styleColor: window.isTempAnimating ? Qt.alpha(window.tempGlowColor, 0.5) : Qt.alpha(window.crust, 0.4)
                             
@@ -1074,8 +1117,13 @@ Item {
 
                                 property var forecast: window.weatherData && window.weatherData.forecast[window.targetWeatherView] ? window.weatherData.forecast[window.targetWeatherView] : null
 
+                                readonly property color gaugeColor: [Theme.aetherAccent, "#77cedb", "#8eafff", Theme.relicAccent][index]
                                 property string gaugeIcon: index === 0 ? "" : index === 1 ? "" : index === 2 ? "" : ""
-                                property string gaugeLbl: index === 0 ? "WIND" : index === 1 ? "HUMID" : index === 2 ? "RAIN" : "FEELS"
+                                property string gaugeLbl: index === 0
+                                    ? ShellSettings.tr("VIENTO", "WIND")
+                                    : (index === 1 ? ShellSettings.tr("HUMED.", "HUMID")
+                                    : (index === 2 ? ShellSettings.tr("LLUVIA", "RAIN")
+                                    : ShellSettings.tr("SENS.", "FEELS")))
 
                                 property string gaugeVal: forecast ? (
                                     index === 0 ? forecast.wind + "m/s" :
@@ -1120,6 +1168,8 @@ Item {
                                                 NumberAnimation { duration: 1000; easing.type: Easing.OutExpo }
                                             }
                                             
+                                            property color ringColor: ShellSettings.tbateMode ? gaugeWrapper.gaugeColor : window.timeAccent
+                                            onRingColorChanged: requestPaint()
                                             onAnimProgressChanged: requestPaint()
                                             onWidthChanged: requestPaint()
                                             Component.onCompleted: requestPaint()
@@ -1139,8 +1189,8 @@ Item {
                                                     ctx.beginPath();
                                                     ctx.arc(r, r, r - Math.round(4 * window.sf), 0, animProgress * 2 * Math.PI);
                                                     var grad = ctx.createLinearGradient(0, 0, width, height);
-                                                    grad.addColorStop(0, window.timeAccent);
-                                                    grad.addColorStop(1, window.sapphire);
+                                                    grad.addColorStop(0, ringColor.toString());
+                                                    grad.addColorStop(1, (ShellSettings.tbateMode ? Qt.lighter(ringColor, 1.12) : window.sapphire).toString());
                                                     ctx.strokeStyle = grad;
                                                     ctx.lineWidth = Math.round(4 * window.sf);
                                                     ctx.lineCap = "round";
@@ -1203,7 +1253,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: Math.round(240 * window.sf)
+                height: Math.round(window.agendaHeight * window.sf)
                 z: 20 
 
                 opacity: introSchedule
@@ -1302,7 +1352,17 @@ Item {
                     }
                 }
 
+                GuildAgenda {
+                    anchors.fill: parent
+                    anchors.margins: window.s(12)
+                    visible: ShellSettings.tbateMode
+                    sf: window.sf
+                    epoch: window.currentEpoch
+                    schedule: window.scheduleData
+                    onOpenSchedule: window.openSchedule()
+                }
                 ColumnLayout {
+                    visible: !ShellSettings.tbateMode
                     anchors.fill: parent
                     anchors.margins: Math.round(25 * window.sf)
                     spacing: Math.round(15 * window.sf)
@@ -1318,7 +1378,7 @@ Item {
                         
                         Text { 
                             Layout.fillWidth: true // FIX: Ensures text shrinks/elides instead of expanding layout infinitely
-                            text: window.scheduleData ? window.scheduleData.header : "Loading Schedule..."
+                            text: window.scheduleData ? window.scheduleData.header : ShellSettings.tr("Cargando horario...", "Loading Schedule...")
                             font.family: "JetBrains Mono"
                             font.weight: Font.Bold
                             font.pixelSize: Math.round(16 * window.sf)
@@ -1337,13 +1397,13 @@ Item {
                             RowLayout {
                                 anchors.centerIn: parent
                                 spacing: Math.round(6 * window.sf)
-                                Text { text: "Open Web"; font.family: "JetBrains Mono"; font.weight: Font.Bold; font.pixelSize: Math.round(14 * window.sf); color: schLinkMa.containsMouse ? window.base : window.text }
+                                Text { text: window.scheduleData.status === "signin" ? ShellSettings.tr("Conectar", "Connect") : ShellSettings.tr("Abrir Web", "Open Web"); font.family: "JetBrains Mono"; font.weight: Font.Bold; font.pixelSize: Math.round(14 * window.sf); color: schLinkMa.containsMouse ? window.base : window.text }
                                 Text { text: ""; font.family: "Iosevka Nerd Font"; font.pixelSize: Math.round(14 * window.sf); color: schLinkMa.containsMouse ? window.base : window.text }
                             }
                             
                             MouseArea {
                                 id: schLinkMa; anchors.fill: parent; hoverEnabled: true
-                                onClicked: if(window.scheduleData && window.scheduleData.link) Quickshell.execDetached(["xdg-open", window.scheduleData.link])
+                                onClicked: window.openSchedule()
                             }
                         }
                     }
@@ -1353,7 +1413,7 @@ Item {
                         Layout.fillHeight: true
 
                         Text {
-                            text: "Data stream offline. No scheduled events."
+                            text: window.scheduleData.status === "signin" ? ShellSettings.tr("Conecta tu horario de Studie+.", "Connect your Studie+ schedule.") : window.scheduleData.header
                             font.family: "JetBrains Mono"
                             font.italic: true
                             font.pixelSize: Math.round(14 * window.sf)

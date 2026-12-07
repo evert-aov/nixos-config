@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
+import "../"
 
 Item {
     id: root
@@ -71,6 +72,8 @@ Item {
         property real pomoTargetEpoch: 0 
         property int pomoRemainingMs: 25 * 60 * 1000 
         
+        property int completedWorkMinutes: 0
+        property int workSessionMinutes: 25
         property int pomoWorkLimit: 25
         property int pomoShortBreakLimit: 5
         property int pomoLongBreakLimit: 15
@@ -217,7 +220,10 @@ Item {
                         
                         let phase = stateCache.pomoState; // Capture phase before it resets
                         if (phase === 0) {
-                            root.notify("Focus Complete", "Great job! Time to take a well-deserved break.", "face-smile");
+                            stateCache.completedWorkMinutes = stateCache.workSessionMinutes;
+                            if (ShellSettings.tbateMode) {
+                                root.notify("⚔  Gremio de Xyrus", "Misión completada · " + stateCache.workSessionMinutes + " min de enfoque.", "emblem-default");
+                            } else root.notify("Focus Complete", "Great job! Time to take a well-deserved break.", "face-smile");
                         } else {
                             root.notify("Break Over", "Break time is up. Let's get back to focus!", "task-due");
                         }
@@ -283,7 +289,11 @@ Item {
                 z: 1
 
                 Repeater {
-                    model: ["Timer", "Stopwatch", "Pomodoro"]
+                    model: [
+                        ShellSettings.tr("Temporizador", "Timer"),
+                        ShellSettings.tr("Cronómetro", "Stopwatch"),
+                        "Pomodoro"
+                    ]
                     Item {
                         width: (tabBar.width - root.s(4)) / 3
                         height: parent.height
@@ -616,7 +626,7 @@ Item {
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: root.s(15); anchors.rightMargin: root.s(15)
-                                        Text { text: "Lap " + (trueIdx + 1); color: root.cSubtext0; font.family: "JetBrains Mono"; font.pixelSize: root.s(12); font.bold: true; Layout.fillWidth: true }
+                                        Text { text: ShellSettings.tr("Vuelta ", "Lap ") + (trueIdx + 1); color: root.cSubtext0; font.family: "JetBrains Mono"; font.pixelSize: root.s(12); font.bold: true; Layout.fillWidth: true }
                                         Text { text: lapItem ? "+" + root.formatTime(lapItem.diff, true) : ""; color: root.cMauve; font.family: "JetBrains Mono"; font.pixelSize: root.s(12) }
                                         Text { text: lapItem ? root.formatTime(lapItem.total, true) : ""; color: root.cText; font.family: "JetBrains Mono"; font.pixelSize: root.s(12); font.bold: true; Layout.alignment: Qt.AlignRight }
                                     }
@@ -690,6 +700,15 @@ Item {
                 property bool isRunning: stateCache.pomoTargetEpoch > 0
                 property bool showSettings: false
 
+                function adjustSetting(target, value) {
+                    const freshWork = stateCache.pomoState === 0 && !isRunning
+                        && stateCache.pomoRemainingMs === stateCache.workSessionMinutes * 60000;
+                    stateCache[target] = value;
+                    if (target === "pomoWorkLimit" && freshWork) {
+                        stateCache.workSessionMinutes = value;
+                        stateCache.pomoRemainingMs = value * 60000;
+                    }
+                }
                 function getPhaseColor() {
                     if (stateCache.pomoState === 0) return root.cMauve; // Work
                     if (stateCache.pomoState === 1) return Qt.rgba(166/255, 227/255, 161/255, 1.0); // Green / Short Break
@@ -697,9 +716,9 @@ Item {
                 }
 
                 function getPhaseLabel() {
-                    if (stateCache.pomoState === 0) return "FOCUS";
-                    if (stateCache.pomoState === 1) return "SHORT BREAK";
-                    return "LONG BREAK";
+                    if (stateCache.pomoState === 0) return ShellSettings.tr("ENFOQUE", "FOCUS");
+                    if (stateCache.pomoState === 1) return ShellSettings.tr("DESCANSO CORTO", "SHORT BREAK");
+                    return ShellSettings.tr("DESCANSO LARGO", "LONG BREAK");
                 }
 
                 function handleSessionComplete() {
@@ -715,7 +734,8 @@ Item {
                         }
                     } else { // Break finished
                         stateCache.pomoState = 0; // Back to work
-                        stateCache.pomoRemainingMs = stateCache.pomoWorkLimit * 60 * 1000;
+                        stateCache.workSessionMinutes = stateCache.pomoWorkLimit;
+                        stateCache.pomoRemainingMs = stateCache.workSessionMinutes * 60 * 1000;
                     }
                 }
 
@@ -732,6 +752,24 @@ Item {
                         spacing: root.s(10)
                         visible: !pomodoroView.showSettings
 
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            visible: ShellSettings.tbateMode && stateCache.pomoState !== 0 && stateCache.completedWorkMinutes > 0
+                            implicitWidth: seal.implicitWidth + root.s(18)
+                            implicitHeight: seal.implicitHeight + root.s(6)
+                            radius: root.s(4)
+                            color: Theme.guildPaper
+                            border.color: Theme.guildSeal
+                            Text {
+                                id: seal
+                                anchors.centerIn: parent
+                                text: ShellSettings.tr("⚔  Misión completada · ", "⚔  Quest complete · ") + stateCache.completedWorkMinutes + " min"
+                                color: Theme.guildSeal
+                                font.family: "serif"
+                                font.bold: true
+                                font.pixelSize: root.s(14)
+                            }
+                        }
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: pomodoroView.getPhaseLabel() + " (" + stateCache.pomoSessionsCount + "/" + stateCache.pomoTargetSessions + ")"
@@ -764,10 +802,10 @@ Item {
 
                             Repeater {
                                 model: [
-                                    { label: "Work (m)", target: "pomoWorkLimit", step: 5, min: 5, max: 60 },
-                                    { label: "Short Break (m)", target: "pomoShortBreakLimit", step: 1, min: 1, max: 15 },
-                                    { label: "Long Break (m)", target: "pomoLongBreakLimit", step: 5, min: 5, max: 45 },
-                                    { label: "Sessions", target: "pomoTargetSessions", step: 1, min: 1, max: 10 }
+                                    { label: ShellSettings.tr("Enfoque (m)", "Work (m)"),            target: "pomoWorkLimit",       step: 5, min: 5, max: 60 },
+                                    { label: ShellSettings.tr("Descanso corto (m)", "Short Break (m)"), target: "pomoShortBreakLimit", step: 1, min: 1, max: 15 },
+                                    { label: ShellSettings.tr("Descanso largo (m)", "Long Break (m)"),  target: "pomoLongBreakLimit",  step: 5, min: 5, max: 45 },
+                                    { label: ShellSettings.tr("Sesiones", "Sessions"),              target: "pomoTargetSessions",  step: 1, min: 1, max: 10 }
                                 ]
                                 RowLayout {
                                     width: root.s(240)
@@ -775,13 +813,13 @@ Item {
                                     Rectangle {
                                         width: root.s(24); height: root.s(24); radius: root.s(6); color: root.cSurface1
                                         Text { anchors.centerIn: parent; text: "-"; color: root.cText; font.family: "JetBrains Mono"; font.pixelSize: root.s(14) }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: stateCache[modelData.target] = Math.max(modelData.min, stateCache[modelData.target] - modelData.step) }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pomodoroView.adjustSetting(modelData.target, Math.max(modelData.min, stateCache[modelData.target] - modelData.step)) }
                                     }
                                     Text { text: stateCache[modelData.target]; color: root.cText; font.family: "JetBrains Mono"; font.bold: true; font.pixelSize: root.s(14); Layout.minimumWidth: root.s(24); horizontalAlignment: Text.AlignHCenter }
                                     Rectangle {
                                         width: root.s(24); height: root.s(24); radius: root.s(6); color: root.cSurface1
                                         Text { anchors.centerIn: parent; text: "+"; color: root.cText; font.family: "JetBrains Mono"; font.pixelSize: root.s(14) }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: stateCache[modelData.target] = Math.min(modelData.max, stateCache[modelData.target] + modelData.step) }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pomodoroView.adjustSetting(modelData.target, Math.min(modelData.max, stateCache[modelData.target] + modelData.step)) }
                                     }
                                 }
                             }
@@ -832,6 +870,7 @@ Item {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 stateCache.pomoTargetEpoch = 0;
+                                stateCache.completedWorkMinutes = 0;
                                 let phase = stateCache.pomoState;
                                 if (phase === 0) {
                                     root.notify("Pomodoro Skipped", "Focus session skipped. Moving to break.", "media-skip-forward");

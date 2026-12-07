@@ -15,9 +15,9 @@ for _, pip_title in ipairs({ "^(Picture-in-Picture)$", "^(Imagen en imagen)$" })
 end
 
 -- ───────── Floating Scratchpad Terminal (Super + `) ─────────
+-- Tamaño exacto de 124x29 celdas gestionado por Kitty (scratchpad.sh)
 hl.window_rule({ match = { class = "^(scratchpad-term)$" }, float = true })
 hl.window_rule({ match = { class = "^(scratchpad-term)$" }, center = true })
-hl.window_rule({ match = { class = "^(scratchpad-term)$" }, size = "1100 650" })
 hl.window_rule({ match = { class = "^(scratchpad-term)$" }, workspace = "special:scratchpad silent" })
 
 -- ───────── Floating Android Mirror (scrcpy) ─────────

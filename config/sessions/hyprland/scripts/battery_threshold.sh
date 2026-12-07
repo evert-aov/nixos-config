@@ -3,6 +3,7 @@ set -euo pipefail
 
 START_FILE="/sys/class/power_supply/BAT0/charge_control_start_threshold"
 END_FILE="/sys/class/power_supply/BAT0/charge_control_end_threshold"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 if [[ ! -r "$END_FILE" ]]; then
     echo "unsupported"
@@ -48,10 +49,10 @@ case "$cmd" in
         mode="${2:-80}"
         if [[ "$mode" == "80" ]]; then
             apply_thresholds 80 75
-            notify-send -a "Battery Care" -t 2200 "Battery Care: 80%" "Modo cuidado activo (75% - 80%)" 2>/dev/null || true
+            notify-send -a "Battery Care" -t 2200 "$(qs_tr "Cuidado de Batería: 80%" "Battery Care: 80%")" "$(qs_tr "Modo cuidado activo (75% - 80%)" "Care mode active (75% - 80%)")" 2>/dev/null || true
         else
             apply_thresholds 100 95
-            notify-send -a "Battery Care" -t 2200 "Battery Care: 100%" "Modo viaje activo (carga completa)" 2>/dev/null || true
+            notify-send -a "Battery Care" -t 2200 "$(qs_tr "Cuidado de Batería: 100%" "Battery Care: 100%")" "$(qs_tr "Modo viaje activo (carga completa)" "Travel mode active (full charge)")" 2>/dev/null || true
         fi
         ;;
     toggle)

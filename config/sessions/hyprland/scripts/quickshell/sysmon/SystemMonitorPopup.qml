@@ -46,8 +46,8 @@ Item {
     readonly property color blue: _theme.blue
 
     readonly property bool isTbate: ShellSettings.tbateMode
-    readonly property color aetherViolet: "#c084fc"
-    readonly property color relicGold: "#f5c97a"
+    readonly property color aetherViolet: Theme.aetherAccent
+    readonly property color relicGold: Theme.relicAccent
 
     readonly property color accentColor: isTbate ? aetherViolet : sapphire
     readonly property color accentColor2: isTbate ? relicGold : blue
@@ -88,7 +88,7 @@ Item {
             anchors.fill: parent
             radius: isTbate ? s(14) : s(20)
             color: Theme.panelBackground
-            border.color: isTbate ? Qt.rgba(0.96, 0.79, 0.48, 0.36) : surface0
+            border.color: isTbate ? Qt.alpha(Theme.relicAccent, 0.36) : surface0
             border.width: 1
             clip: true
 
@@ -215,7 +215,7 @@ Item {
                                             font.family: "JetBrains Mono"
                                             font.pixelSize: s(13)
                                             color: isTbate ? relicGold : overlay0
-                                            text: isTbate ? ("CORE · " + SysData.temp + "°C") : (SysData.temp + "°C")
+                                            text: isTbate ? (ShellSettings.tr("NÚCLEO · ", "CORE · ") + SysData.temp + "°C") : (SysData.temp + "°C")
                                         }
                                     }
                                 }
@@ -231,7 +231,7 @@ Item {
                                     font.weight: Font.Bold
                                     font.pixelSize: s(11)
                                     color: isTbate ? relicGold : overlay0
-                                    text: isTbate ? "REALMHEART · CHANNELS" : "PER-CORE"
+                                    text: isTbate ? ShellSettings.tr("REALMHEART · CANALES", "REALMHEART · CHANNELS") : ShellSettings.tr("POR NÚCLEO", "PER-CORE")
                                 }
 
                                 Repeater {
@@ -370,7 +370,7 @@ Item {
                                             font.family: "JetBrains Mono"
                                             font.pixelSize: s(13)
                                             color: isTbate ? aetherViolet : overlay0
-                                            text: isTbate ? ("POOL · " + SysData.ramGb.toFixed(1) + " GB") : (SysData.ramGb.toFixed(1) + " GB")
+                                            text: isTbate ? (ShellSettings.tr("RESERVA · ", "POOL · ") + SysData.ramGb.toFixed(1) + " GB") : (SysData.ramGb.toFixed(1) + " GB")
                                         }
                                     }
                                 }
@@ -405,7 +405,7 @@ Item {
                                         font.family: "JetBrains Mono"
                                         font.pixelSize: s(11)
                                         color: isTbate ? relicGold : overlay0
-                                        text: isTbate ? "Aether Pool:" : "Total:"
+                                        text: isTbate ? ShellSettings.tr("Reserva de Éter:", "Aether Pool:") : "Total:"
                                     }
 
                                     Text {
@@ -446,7 +446,9 @@ Item {
                             font.pixelSize: s(11)
                             color: isTbate ? relicGold : overlay0
                             horizontalAlignment: Text.AlignRight
-                            text: isTbate ? ("󱐋  " + (SysData.cpu > 60 ? "Aether Surge" : "Core Calm")) : ("󰋁  " + (SysData.cpu > 60 ? "Heavy load" : "Idle"))
+                            text: isTbate
+                                ? ("󱐋  " + (SysData.cpu > 60 ? ShellSettings.tr("Flujo Intenso de Éter", "Aether Surge") : ShellSettings.tr("Núcleo en Calma", "Core Calm")))
+                                : ("󰋁  " + (SysData.cpu > 60 ? ShellSettings.tr("Carga alta", "Heavy load") : ShellSettings.tr("Inactivo", "Idle")))
                         }
                     }
                 }

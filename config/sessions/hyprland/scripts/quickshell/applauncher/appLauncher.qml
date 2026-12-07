@@ -58,16 +58,16 @@ Item {
 
     property var allApps: []
     property var allFiles: []
-    property var terminalPresets: [
-        { name: "Kitty Shell",      cmd: "kitty",                                      glyph: "󰆍", kind: "exec" },
-        { name: "Yazi Files",       cmd: "kitty yazi",                                 glyph: "󰉋", kind: "exec" },
-        { name: "Neovim",           cmd: "kitty nvim",                                 glyph: "", kind: "exec" },
-        { name: "System Monitor",   cmd: "kitty htop",                                 glyph: "󰄪", kind: "exec" },
-        { name: "Fastfetch",        cmd: "kitty --hold fastfetch",                     glyph: "󰌢", kind: "exec" },
-        { name: "NixOS Directory",  cmd: "kitty --directory ~/nixos-configuration",    glyph: "󱄅", kind: "exec" },
-        { name: "Deploy NixOS",     cmd: "kitty --hold -d ~/nixos-configuration ./deploy.sh", glyph: "󰑓", kind: "exec" },
-        { name: "Android Mirror",   cmd: "bash ~/.config/hypr/scripts/scrcpy_launch.sh", glyph: "󰄜", kind: "exec" },
-        { name: "Color Picker",     cmd: "bash ~/.config/hypr/scripts/color_picker.sh",  glyph: "󰈊", kind: "exec" }
+    readonly property var terminalPresets: [
+        { name: ShellSettings.tr("Terminal Kitty", "Kitty Shell"),          cmd: "kitty",                                      glyph: "󰆍", kind: "exec" },
+        { name: ShellSettings.tr("Archivos Yazi", "Yazi Files"),            cmd: "kitty yazi",                                 glyph: "󰉋", kind: "exec" },
+        { name: "Neovim",                                                   cmd: "kitty nvim",                                 glyph: "", kind: "exec" },
+        { name: ShellSettings.tr("Monitor del Sistema", "System Monitor"),  cmd: "kitty htop",                                 glyph: "󰄪", kind: "exec" },
+        { name: "Fastfetch",                                                cmd: "kitty --hold fastfetch",                     glyph: "󰌢", kind: "exec" },
+        { name: ShellSettings.tr("Directorio NixOS", "NixOS Directory"),    cmd: "kitty --directory ~/nixos-configuration",    glyph: "󱄅", kind: "exec" },
+        { name: ShellSettings.tr("Desplegar NixOS", "Deploy NixOS"),        cmd: "kitty --hold -d ~/nixos-configuration ./deploy.sh", glyph: "󰑓", kind: "exec" },
+        { name: ShellSettings.tr("Espejo Android", "Android Mirror"),       cmd: "bash ~/.config/hypr/scripts/scrcpy_launch.sh", glyph: "󰄜", kind: "exec" },
+        { name: ShellSettings.tr("Selector de Color", "Color Picker"),      cmd: "bash ~/.config/hypr/scripts/color_picker.sh",  glyph: "󰈊", kind: "exec" }
     ]
 
     function evaluateMath(raw) {
@@ -99,24 +99,24 @@ Item {
     }
 
     readonly property bool isTbate: ShellSettings.tbateMode
-    readonly property color aetherViolet: "#c084fc"
-    readonly property color relicGold: "#f5c97a"
+    readonly property color aetherViolet: Theme.aetherAccent
+    readonly property color relicGold: Theme.relicAccent
 
     readonly property var sectionDefs: isTbate ? [
-        { id: "apps",     glyph: "󱐋", label: "Relics", placeholder: "Ascend: search relics & apps..." },
-        { id: "files",    glyph: "󰉋", label: "Zones",  placeholder: "Explore Relictomb zones..." },
-        { id: "terminal", glyph: "󰆍", label: "Chant",  placeholder: "Cast command in terminal..." }
+        { id: "apps",     glyph: "󱐋", label: ShellSettings.tr("Reliquias", "Relics"), placeholder: ShellSettings.tr("Ascender: buscar reliquias y apps...", "Ascend: search relics & apps...") },
+        { id: "files",    glyph: "󰉋", label: ShellSettings.tr("Zonas", "Zones"),      placeholder: ShellSettings.tr("Explorar zonas Relictomb...", "Explore Relictomb zones...") },
+        { id: "terminal", glyph: "󰆍", label: ShellSettings.tr("Canto", "Chant"),      placeholder: ShellSettings.tr("Invocar comando en terminal...", "Cast command in terminal...") }
     ] : [
-        { id: "apps",     glyph: "󰀻", label: "Apps",      placeholder: "Search apps..." },
-        { id: "files",    glyph: "󰉋", label: "Directory", placeholder: "Filter directory..." },
-        { id: "terminal", glyph: "󰆍", label: "Terminal",  placeholder: "Run command in terminal..." }
+        { id: "apps",     glyph: "󰀻", label: ShellSettings.tr("Apps", "Apps"),           placeholder: ShellSettings.tr("Buscar aplicaciones...", "Search apps...") },
+        { id: "files",    glyph: "󰉋", label: ShellSettings.tr("Directorio", "Directory"), placeholder: ShellSettings.tr("Filtrar directorio...", "Filter directory...") },
+        { id: "terminal", glyph: "󰆍", label: ShellSettings.tr("Terminal", "Terminal"),   placeholder: ShellSettings.tr("Ejecutar en terminal...", "Run command in terminal...") }
     ]
 
     function currentPlaceholder() {
         for (let i = 0; i < sectionDefs.length; i++) {
             if (sectionDefs[i].id === activeSection) return sectionDefs[i].placeholder;
         }
-        return "Search...";
+        return ShellSettings.tr("Buscar...", "Search...");
     }
 
     function currentSectionGlyph() {
@@ -260,7 +260,7 @@ Item {
             let calcResult = evaluateMath(rawTrim);
             if (calcResult !== null) {
                 listModel.append({
-                    name: "= " + calcResult + "  (Enter to copy)",
+                    name: "= " + calcResult + ShellSettings.tr("  (Enter para copiar)", "  (Enter to copy)"),
                     exec: calcResult,
                     icon: "",
                     glyph: "󰃬",
@@ -269,7 +269,7 @@ Item {
                 });
             } else {
                 listModel.append({
-                    name: "Type expression, e.g. = 1500 * 0.13",
+                    name: ShellSettings.tr("Escribe expresión, ej. = 1500 * 0.13", "Type expression, e.g. = 1500 * 0.13"),
                     exec: "",
                     icon: "",
                     glyph: "󰃬",
@@ -314,7 +314,7 @@ Item {
             let trimmed = (rawQuery || "").trim();
             if (trimmed.length > 0) {
                 listModel.append({
-                    name: "Run: " + trimmed,
+                    name: ShellSettings.tr("Ejecutar: ", "Run: ") + trimmed,
                     exec: "kitty --hold -e bash -lc " + shellQuote(trimmed),
                     icon: "",
                     glyph: "󰆍",
@@ -854,7 +854,7 @@ Item {
             color: "transparent"
             border.width: 2
             border.color: window.isTbate
-                ? Qt.rgba(0.96, 0.79, 0.48, 0.65)
+                ? Qt.alpha(Theme.relicAccent, 0.65)
                 : Qt.rgba(window.mauve.r, window.mauve.g, window.mauve.b, 0.65)
             z: 20
         }

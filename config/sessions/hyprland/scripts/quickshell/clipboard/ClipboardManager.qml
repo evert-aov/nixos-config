@@ -347,7 +347,7 @@ Item {
                     font.family: "JetBrains Mono"
                     font.pixelSize: window.s(16)
                     
-                    placeholderText: "Search"
+                    placeholderText: ShellSettings.tr("Buscar", "Search")
                     placeholderTextColor: window.subtext0 
                     
                     verticalAlignment: TextInput.AlignVCenter

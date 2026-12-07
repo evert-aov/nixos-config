@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/theme-mode"
+source "$SCRIPT_DIR/../../lang_helper.sh"
 
 current="dark"
 if [[ -f "$STATE_FILE" ]]; then
@@ -11,10 +12,10 @@ fi
 
 if [[ "$current" == "light" ]]; then
     next_mode="dark"
-    label="Dark Mode"
+    label="$(qs_tr "Modo Oscuro" "Dark Mode")"
 else
     next_mode="light"
-    label="Light Mode"
+    label="$(qs_tr "Modo Claro" "Light Mode")"
 fi
 
 # Find current wallpaper image
@@ -36,4 +37,4 @@ else
 fi
 
 bash "$SCRIPT_DIR/matugen_reload.sh"
-notify-send -a "Theme" -t 2000 "Theme Updated" "$label applied" 2>/dev/null || true
+notify-send -a "$(qs_tr "Tema" "Theme")" -t 2000 "$(qs_tr "Tema Actualizado" "Theme Updated")" "$label $(qs_tr "aplicado" "applied")" 2>/dev/null || true

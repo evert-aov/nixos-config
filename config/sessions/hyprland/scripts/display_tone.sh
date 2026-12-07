@@ -4,6 +4,7 @@ set -euo pipefail
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
 STATE_FILE="$STATE_DIR/display_tone"
 mkdir -p "$STATE_DIR"
+source "$(dirname "${BASH_SOURCE[0]}")/lang_helper.sh"
 
 ensure_daemon() {
     if ! pgrep -x hyprsunset >/dev/null 2>&1; then
@@ -32,15 +33,15 @@ apply_mode() {
             ;;
         cool)
             hyprctl hyprsunset temperature 7600 >/dev/null 2>&1 || true
-            label="Cool Focus (7600K)"
+            label="$(qs_tr "Enfoque Frío (7600K)" "Cool Focus (7600K)")"
             ;;
         read)
             hyprctl hyprsunset temperature 5000 >/dev/null 2>&1 || true
-            label="Reading (5000K)"
+            label="$(qs_tr "Lectura (5000K)" "Reading (5000K)")"
             ;;
         night)
             hyprctl hyprsunset temperature 3800 >/dev/null 2>&1 || true
-            label="Night Eye Care (3800K)"
+            label="$(qs_tr "Cuidado Nocturno (3800K)" "Night Eye Care (3800K)")"
             ;;
         *)
             exit 1
@@ -49,7 +50,7 @@ apply_mode() {
 
     printf '%s\n' "$mode" > "$STATE_FILE"
     if [[ "$notify" == "true" ]]; then
-        notify-send -a "Display Tone" -t 1800 "Display Tone" "$label" 2>/dev/null || true
+        notify-send -a "Display Tone" -t 1800 "$(qs_tr "Tono de Pantalla" "Display Tone")" "$label" 2>/dev/null || true
     fi
 }
 

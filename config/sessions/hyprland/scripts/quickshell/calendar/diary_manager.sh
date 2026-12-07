@@ -3,9 +3,8 @@
 # Settings based on your layout
 VAULT_DIR="$HOME/Life/Obsidian"
 VAULT_NAME="Obsidian"
-YEAR=$(date +%Y)
-DAY=$(date +%d)
-MONTH=$(date +%m)
+entry_date=${2:-$(date +%F)}
+read -r YEAR DAY MONTH < <(date -d "$entry_date" '+%Y %d %m') || exit 1
 FILENAME="${DAY}.${MONTH}"
 FILEPATH="Diary/${YEAR}/${FILENAME}.md"
 FULL_PATH="${VAULT_DIR}/${FILEPATH}"
@@ -16,8 +15,12 @@ mkdir -p "${VAULT_DIR}/Diary/${YEAR}"
 
 # 1. Create diary file if it doesn't exist
 if [ ! -f "$FULL_PATH" ]; then
-    echo "#diary" > "$FULL_PATH"
-    echo "" >> "$FULL_PATH"
+    {
+        printf '#diary\n\n'
+        if [[ ${1:-} == --tbate ]]; then
+            printf '# Crónica del día\n\n\n> ¿Qué harías distinto mañana?\n'
+        fi
+    } > "$FULL_PATH"
 fi
 
 # 2. Update Contents.md if the link isn't already there

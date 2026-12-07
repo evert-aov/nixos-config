@@ -256,7 +256,9 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: 150 } }
             Text {
                 anchors.centerIn: parent
-                text: root.isVideoMode ? "Click Record (Full screen 60 FPS)" : "Select region to capture"
+                text: root.isVideoMode
+                    ? ShellSettings.tr("Haz clic para grabar (Pantalla completa 60 FPS)", "Click Record (Full screen 60 FPS)")
+                    : ShellSettings.tr("Selecciona una región para capturar", "Select region to capture")
                 font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: s(24); color: _theme.text
             }
         }
@@ -514,7 +516,7 @@ PanelWindow {
             Text {
                 visible: micModel.count === 0
                 anchors.centerIn: parent
-                text: "No Microphones (Install pulseaudio)"
+                text: ShellSettings.tr("Sin micrófonos (Instala pulseaudio)", "No Microphones (Install pulseaudio)")
                 color: _theme.subtext0
                 font.pixelSize: s(12)
             }

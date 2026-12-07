@@ -59,6 +59,8 @@
     indicator = true;
   };
 
+  home.file.".config/hypr/tbate/armor.jpg".source = ../../../wallpapers/boot/01-tbate-aether-armor.jpg;
+  home.file.".config/hypr/tbate/convergence.jpg".source = ../../../wallpapers/boot/03-tbate-convergence.jpg;
   home.file.".config/hypr/scripts".source = ./scripts;
   home.activation.copyHyprConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${pkgs.rsync}/bin/rsync -a --no-owner --no-group ${./config}/ $HOME/.config/hypr/config/

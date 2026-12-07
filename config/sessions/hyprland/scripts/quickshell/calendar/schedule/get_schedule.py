@@ -3,6 +3,8 @@ import json
 import os
 import re
 import time
+import tempfile
+import sys
 from datetime import datetime, timedelta
 from selenium import webdriver
 from selenium.webdriver.firefox.options import Options
@@ -12,9 +14,9 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
 # --- CONFIGURATION ---
-BASE_URL = "https://all.uddataplus.dk/skema/?id=id_menu_skema"
+BASE_URL = "https://all.studieplus.dk/skema/?id=id_menu_skema"
 RESOURCE_ID = "99217" 
-PROFILE_PATH = "/home/evert/.mozilla/firefox/schedule.special"
+PROFILE_PATH = os.environ.get("QS_SCHEDULE_PROFILE", os.path.expanduser("~/.mozilla/firefox/schedule.special"))
 
 CACHE_DIR = os.environ.get("QS_CACHE_SCHEDULE", os.path.expanduser("~/.cache/quickshell/schedule"))
 CACHE_FILE = os.path.join(CACHE_DIR, "schedule.json")
@@ -178,7 +180,7 @@ def update_schedule():
     options.add_argument(PROFILE_PATH)
 
     driver = None
-    output = {"header": "No Classes Found", "lessons": [], "link": GENERIC_URL}
+    output = {"status": "empty", "header": "Sin clases programadas", "lessons": [], "link": GENERIC_URL}
     
     try:
         driver = webdriver.Firefox(options=options)
@@ -199,17 +201,21 @@ def update_schedule():
 
         found_classes = False
         weeks_checked = 0
+        saw_schedule = False
         
         while not found_classes and weeks_checked < 6:
             current_week_url = get_specific_url(search_date)
             driver.get(current_week_url)
+            if "/login" in driver.current_url.lower() or "login" in driver.title.lower():
+                output = {"status": "signin", "header": "Sesión de Studie+ pendiente", "lessons": [], "link": ""}
+                break
             
             time.sleep(2.5) 
             
             day_columns = get_valid_day_columns(driver)
             
             if day_columns:
-                start_weekday_idx = search_date.weekday() 
+                saw_schedule = True
                 
                 for day_idx in range(len(day_columns)):
                     monday_of_week = search_date - timedelta(days=search_date.weekday())
@@ -235,6 +241,7 @@ def update_schedule():
                     has_real_classes = any(l.get('type') == 'class' for l in lessons)
 
                     if lessons and has_real_classes:
+                        output["status"] = "ready"
                         output["lessons"] = lessons
                         output["header"] = format_header(target_date, now)
                         output["link"] = current_week_url
@@ -247,15 +254,20 @@ def update_schedule():
                 check_today = True 
                 weeks_checked += 1
 
+        if output["status"] == "empty" and not saw_schedule:
+            output.update(status="unavailable", header="Horario no disponible")
+
     except Exception as e:
-        print(f"Error: {e}")
-        output = {"header": "Error", "lessons": [{"type": "class", "time": "Error", "subject": "Check Script", "room": "!", "teacher": str(e), "start": 0, "end": 0, "width": 100, "char_limit": 10}], "link": ""}
+        print(f"Error al consultar Studie+: {e}", file=sys.stderr)
+        output = {"status": "unavailable", "header": "Horario no disponible", "lessons": [], "link": GENERIC_URL}
 
     finally:
-        if driver: driver.quit()
-        os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-        with open(CACHE_FILE, "w") as f:
-            json.dump(output, f)
+        if driver:
+            driver.quit()
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=CACHE_DIR, delete=False) as f:
+        json.dump(output, f)
+    os.replace(f.name, CACHE_FILE)
 
 if __name__ == "__main__":
     update_schedule()

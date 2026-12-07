@@ -136,8 +136,25 @@ Item {
         return selected.join(",");
     }
 
+    Process {
+        id: atmosphereProc
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) window.showAtmosphereError()
+        }
+    }
+    function showAtmosphereError() {
+        Quickshell.execDetached(["notify-send", "Quickshell", ShellSettings.tr("No se pudo aplicar el ambiente TBATE.", "Could not apply TBATE atmosphere.")])
+    }
+    function applyAtmosphere(key) {
+        const outputs = getMonitorOutputs()
+        if (outputs === "none" || isApplying || atmosphereProc.running) return
+        atmosphereProc.command = ["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/quickshell/wallpaper/apply_atmosphere.sh",
+                                  key, outputs, paths.getCacheDir("wallpaper_picker")]
+        atmosphereProc.running = true
+    }
+
     function applyWallpaper(safeFileName, isVideo) {
-        if (!safeFileName || window.isApplying) return;
+        if (!safeFileName || window.isApplying || atmosphereProc.running) return;
         
         let outputs = window.getMonitorOutputs();
         if (outputs === "none") return;
@@ -1262,6 +1279,43 @@ Item {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: filterBarBackground.bottom
+        anchors.topMargin: window.s(8)
+        spacing: window.s(6)
+        z: 20
+        visible: ShellSettings.tbateMode && window.isReady
+        Repeater {
+            model: [
+                { key: "armor",       labelEs: "Armadura de éter", labelEn: "Aether Armor" },
+                { key: "convergence", labelEs: "Convergencia",      labelEn: "Convergence" }
+            ]
+            delegate: Rectangle {
+                required property var modelData
+                readonly property bool selected: ShellSettings.convergence === (modelData.key === "convergence")
+                width: caption.implicitWidth + window.s(26)
+                height: window.s(32)
+                radius: window.s(8)
+                color: Theme.base
+                border.color: selected ? Theme.aetherAccent : Theme.surface2
+                Text {
+                    id: caption
+                    anchors.centerIn: parent
+                    text: ShellSettings.tr(modelData.labelEs, modelData.labelEn)
+                    color: parent.selected ? Theme.aetherAccent : Theme.text
+                    font.family: "JetBrains Mono"
+                    font.pixelSize: window.s(12)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: window.applyAtmosphere(modelData.key)
                 }
             }
         }
