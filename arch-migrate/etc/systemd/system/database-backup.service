@@ -1,0 +1,17 @@
+[Unit]
+Description=Respaldos lógicos de PostgreSQL y MongoDB
+Requires=postgresql.service mongodb.service
+After=postgresql.service mongodb.service
+RequiresMountsFor=/mnt/datos
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/usr/local/bin/database-backup create --destination /mnt/datos/backups/databases --mount /mnt/datos --retention-days 14
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+CPUWeight=20
+IOWeight=20
+TimeoutStartSec=2h

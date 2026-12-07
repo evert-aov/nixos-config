@@ -1,0 +1,170 @@
+# ==============================================================================
+# Paquetes oficiales de Arch Linux (pacman)
+# Comentarios con '#' se ignoran automáticamente en migrate.sh
+# ==============================================================================
+
+# --- Kernel LTS y Microcódigo AMD ---
+linux-lts
+linux-lts-headers
+amd-ucode
+zram-generator
+
+# --- Sistema, Red, Energía y Audio ---
+networkmanager
+network-manager-applet
+bluez
+bluez-utils
+blueman
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+easyeffects
+power-profiles-daemon
+upower
+udisks2
+udiskie
+acpi
+lm_sensors
+brightnessctl
+pamixer
+iw
+cups
+openssh
+flatpak
+kdeconnect
+gdm
+plymouth
+
+# --- Hyprland, Wayland y Utilidades de Escritorio ---
+hyprland
+hypridle
+hyprpicker
+hyprsunset
+xdg-desktop-portal
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+qt6-declarative
+qt6-multimedia
+qt6-5compat
+qt6-websockets
+grim
+slurp
+satty
+wl-clipboard
+cliphist
+playerctl
+libnotify
+inotify-tools
+imagemagick
+ffmpeg
+mpv
+nautilus
+yazi
+kitty
+swayosd
+tesseract
+tesseract-data-eng
+tesseract-data-spa
+zbar
+socat
+bc
+jq
+yq
+wmctrl
+
+# --- Temas GTK/Qt y Fuentes ---
+gtk3
+adwaita-icon-theme
+adw-gtk-theme
+qt5ct
+qt6ct
+kvantum
+kvantum-qt5
+nwg-look
+noto-fonts
+ttf-jetbrains-mono-nerd
+ttf-cascadia-code-nerd
+ttf-iosevka-nerd
+
+# --- Shell y CLI ---
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+eza
+bat
+git-delta
+zoxide
+direnv
+fastfetch
+neovim
+fzf
+fd
+ripgrep
+tree
+htop
+wget
+git
+p7zip
+unrar
+unzip
+zip
+psmisc
+zenity
+file
+glow
+rsync
+python
+python-markdown
+python-weasyprint
+python-pygments
+hunspell
+hunspell-en_us
+
+# --- Aplicaciones ---
+firefox
+thunderbird
+obsidian
+obs-studio
+kdenlive
+scrcpy
+freerdp
+mission-center
+
+# --- Desarrollo y Bases de Datos ---
+base-devel
+nodejs
+npm
+typescript
+typescript-language-server
+eslint
+prettier
+jdk-openjdk
+maven
+gradle
+dart-sass
+android-tools
+dotnet-sdk
+postgresql
+zed
+clang
+lua-language-server
+pyright
+ruff
+python-black
+python-isort
+shellcheck
+docker
+docker-compose
+libvirt
+virt-manager
+qemu-full
+virtualbox
+virtualbox-host-dkms
+
+# --- Gaming (requiere repositorio [multilib] habilitado en /etc/pacman.conf) ---
+# steam
+# gamemode
+# gamescope
+# wine-staging
+# winetricks

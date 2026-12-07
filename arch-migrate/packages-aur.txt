@@ -1,0 +1,40 @@
+# ==============================================================================
+# Paquetes AUR (se instalan con yay)
+# Revisa o comenta los que no necesites antes de correr --packages
+# ==============================================================================
+
+# --- Esenciales para tu entorno Hyprland + TBATE ---
+quickshell-git
+awww-git
+matugen-bin
+mpvpaper
+cava
+gpu-screen-recorder
+
+# --- Navegador y Aplicaciones ---
+vivaldi
+vivaldi-ffmpeg-codecs
+visual-studio-code-bin
+onlyoffice-bin
+mongodb-bin
+mongodb-tools-bin
+mongosh-bin
+mongodb-compass
+bottles
+heroic-games-launcher-bin
+
+# --- Opcionales (descomenta si los usas) ---
+# teamviewer
+# rustdesk-bin
+# jetbrains-toolbox
+# postman-bin
+# insomnia-bin
+# google-cloud-cli
+# aws-cli-v2
+# unityhub
+# qgis-ltr
+# cbonsai
+# lavat-git
+# pipes.sh
+# task
+# ttf-ms-fonts

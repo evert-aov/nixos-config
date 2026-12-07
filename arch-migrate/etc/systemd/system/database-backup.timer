@@ -1,0 +1,10 @@
+[Unit]
+Description=Temporizador diario de respaldos lógicos de PostgreSQL y MongoDB
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
