@@ -94,7 +94,8 @@ in
     };
   };
 
-  boot.kernelPackages = pkgs.linuxPackages_latest;
+  # Kernel LTS estable de NixOS (evita regresiones en amdgpu/ttm como el bug de Linux 7.1.8)
+  boot.kernelPackages = pkgs.linuxPackages;
   hardware.cpu.amd.updateMicrocode = true;
 
   # Compresión de memoria en RAM (evita usar el SSD como Swap y estira tus 10GB)
@@ -281,6 +282,18 @@ in
   services.openssh.enable = true;
   services.flatpak.enable = true;
   services.power-profiles-daemon.enable = true;
+
+  # UPower: nunca usar HybridSleep/hibernación (sin boot.resumeDevice);
+  # Quickshell gestiona alerta al 15% y cuenta atrás de 60s para suspender al 5%.
+  # Si aun así baja al 2%, apaga limpiamente como respaldo seguro.
+  services.upower = {
+    enable = true;
+    usePercentageForPolicy = true;
+    percentageLow = 15;
+    percentageCritical = 5;
+    percentageAction = 2;
+    criticalPowerAction = "PowerOff";
+  };
 
   # ThinkPad E14: permisos en umbrales de carga BAT0 + cambio automático de perfil AC/Batería
   services.udev.extraRules = ''

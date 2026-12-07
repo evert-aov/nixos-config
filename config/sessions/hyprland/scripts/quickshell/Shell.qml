@@ -14,5 +14,6 @@ ShellRoot {
     TopBarSlim {}
     TopBarTbate {}
     TbateLightning {}
+    BatteryAlert {}
     Floating {}
 }

@@ -4,37 +4,37 @@ Item {
     id: backdrop
     property bool compact: false
     property real sigilOpacity: compact ? 0.14 : 0.16
-    property color aetherViolet: "#c084fc"
-    property color relicGold: "#f5c97a"
+    property color aetherViolet: Theme.aetherAccent
+    property color relicGold: Theme.relicAccent
 
     readonly property bool isActive: ShellSettings.tbateMode && visible
     visible: ShellSettings.tbateMode
     clip: true
 
     property real phase: 0
-    NumberAnimation on phase {
-        from: 0
-        to: Math.PI * 2
-        duration: 42000
-        loops: Animation.Infinite
-        running: backdrop.isActive
+    Timer {
+        interval: 66 // ~15 FPS: visualmente fluido para un giro de 42s con ~75% menos carga GPU/VRAM
+        repeat: true
+        running: backdrop.isActive && backdrop.width > 4 && backdrop.height > 4
+        onTriggered: {
+            backdrop.phase = (backdrop.phase + (Math.PI * 2) * (66 / 42000)) % (Math.PI * 2);
+            sigilCanvas.requestPaint();
+        }
     }
 
-    onPhaseChanged: {
-        if (backdrop.isActive) sigilCanvas.requestPaint();
-    }
-    onWidthChanged: if (backdrop.isActive) sigilCanvas.requestPaint()
-    onHeightChanged: if (backdrop.isActive) sigilCanvas.requestPaint()
-    Component.onCompleted: if (backdrop.isActive) sigilCanvas.requestPaint()
+    onIsActiveChanged: if (backdrop.isActive && width > 4 && height > 4) sigilCanvas.requestPaint()
+    onWidthChanged: if (backdrop.isActive && width > 4 && height > 4) sigilCanvas.requestPaint()
+    onHeightChanged: if (backdrop.isActive && width > 4 && height > 4) sigilCanvas.requestPaint()
+    Component.onCompleted: if (backdrop.isActive && width > 4 && height > 4) sigilCanvas.requestPaint()
 
     // Subtle deep obsidian-amethyst diagonal glaze
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: Qt.rgba(0.45, 0.20, 0.78, 0.08) }
+            GradientStop { position: 0.0; color: Qt.alpha(Theme.aetherAccent, 0.08) }
             GradientStop { position: 0.55; color: Qt.rgba(0.05, 0.03, 0.10, 0.02) }
-            GradientStop { position: 1.0; color: Qt.rgba(0.96, 0.79, 0.48, 0.06) }
+            GradientStop { position: 1.0; color: Qt.alpha(Theme.relicAccent, 0.06) }
         }
     }
 
@@ -76,18 +76,18 @@ Item {
             }
 
             // Outer octagonal Aether ring
-            drawPolygon(baseR, 8, backdrop.phase, "#c084fc", 1.2, backdrop.sigilOpacity);
+            drawPolygon(baseR, 8, backdrop.phase, Theme.aetherAccent, 1.2, backdrop.sigilOpacity);
             // Counter-rotating Relic Gold inner octagon
-            drawPolygon(baseR * 0.78, 8, -backdrop.phase * 1.35 + Math.PI / 8, "#f5c97a", 1.0, backdrop.sigilOpacity * 0.85);
+            drawPolygon(baseR * 0.78, 8, -backdrop.phase * 1.35 + Math.PI / 8, Theme.relicAccent, 1.0, backdrop.sigilOpacity * 0.85);
             // Four-pointed Godrune star (two offset diamonds)
-            drawPolygon(baseR * 0.60, 4, backdrop.phase * 1.8, "#c084fc", 1.0, backdrop.sigilOpacity * 0.9);
-            drawPolygon(baseR * 0.60, 4, backdrop.phase * 1.8 + Math.PI / 4, "#f5c97a", 0.9, backdrop.sigilOpacity * 0.65);
+            drawPolygon(baseR * 0.60, 4, backdrop.phase * 1.8, Theme.aetherAccent, 1.0, backdrop.sigilOpacity * 0.9);
+            drawPolygon(baseR * 0.60, 4, backdrop.phase * 1.8 + Math.PI / 4, Theme.relicAccent, 0.9, backdrop.sigilOpacity * 0.65);
 
             // Subtle cardinal rune ticks on outer seal
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(backdrop.phase * 0.5);
-            ctx.strokeStyle = "#f5c97a";
+            ctx.strokeStyle = Theme.relicAccent;
             ctx.lineWidth = 1.0;
             ctx.globalAlpha = backdrop.sigilOpacity * 0.75;
             for (var k = 0; k < 8; k++) {
@@ -117,7 +117,7 @@ Item {
                 ctx.lineTo(0, sz);
                 ctx.lineTo(-sz * 0.7, 0);
                 ctx.closePath();
-                ctx.fillStyle = (m % 3 === 0) ? "#f5c97a" : "#c084fc";
+                ctx.fillStyle = (m % 3 === 0) ? Theme.relicAccent : Theme.aetherAccent;
                 ctx.globalAlpha = mAlpha;
                 ctx.fill();
                 ctx.restore();

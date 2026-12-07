@@ -52,7 +52,20 @@ Scope {
                 mask: Region {}
 
                 property var bursts: []
-                visible: bursts.length > 0
+                property double lastBurstTs: 0
+                property bool surfaceActive: false
+                visible: surfaceActive
+
+                Timer {
+                    id: hideGraceTimer
+                    interval: 750
+                    repeat: false
+                    onTriggered: {
+                        if (fxWindow.bursts.length === 0) {
+                            fxWindow.surfaceActive = false;
+                        }
+                    }
+                }
 
                 function makeBolt(x1, y1, x2, y2, jag, segments) {
                     let pts = [];
@@ -75,6 +88,10 @@ Scope {
                 }
 
                 function spawnBurst(ev) {
+                    let now = Date.now();
+                    if (now - lastBurstTs < 90) return;
+                    lastBurstTs = now;
+
                     let rx = ev.x, ry = ev.y, rw = ev.w, rh = ev.h;
                     let cx = rx + rw * 0.5;
                     let cy = ry + rh * 0.5;
@@ -116,9 +133,12 @@ Scope {
                         x: rx, y: ry, w: rw, h: rh,
                         bolts: bolts,
                         sparks: sparks,
-                        born: Date.now(),
-                        duration: isOpen ? 360 : 320
+                        born: now,
+                        duration: isOpen ? 340 : 300
                     });
+                    if (arr.length > 3) arr = arr.slice(arr.length - 3);
+                    hideGraceTimer.stop();
+                    surfaceActive = true;
                     bursts = arr;
                     fxCanvas.requestPaint();
                 }
@@ -134,7 +154,7 @@ Scope {
                 }
 
                 Timer {
-                    interval: 16
+                    interval: 33 // ~30 FPS: reduce a la mitad la carga de buffers fullscreen en amdgpu/ttm
                     repeat: true
                     running: fxWindow.bursts.length > 0
                     onTriggered: {
@@ -148,6 +168,9 @@ Scope {
                         }
                         fxWindow.bursts = alive;
                         fxCanvas.requestPaint();
+                        if (alive.length === 0) {
+                            hideGraceTimer.restart();
+                        }
                     }
                 }
 
@@ -206,14 +229,14 @@ Scope {
 
                                 // Layer 2: Intense Aether Violet Plasma Glow
                                 traceBolt(3);
-                                ctx.strokeStyle = isOpen ? "#a855f7" : "#7e22ce";
+                                ctx.strokeStyle = isOpen ? Theme.aetherAccent : Qt.darker(Theme.aetherAccent, 1.6);
                                 ctx.lineWidth = (isOpen ? 5.5 : 7.0) * (0.4 + 0.6 * inv);
                                 ctx.globalAlpha = alpha * 0.95;
                                 ctx.stroke();
 
                                 // Layer 3: Razor-sharp inner core (Relic Gold on open, Dark-Violet-White on close)
                                 traceBolt(1.5);
-                                ctx.strokeStyle = isOpen ? "#f5c97a" : "#e9d5ff";
+                                ctx.strokeStyle = isOpen ? Theme.relicAccent : Qt.lighter(Theme.aetherAccent, 1.25);
                                 ctx.lineWidth = 1.8 * (0.4 + 0.6 * inv);
                                 ctx.globalAlpha = alpha;
                                 ctx.stroke();
@@ -234,7 +257,7 @@ Scope {
                                 ctx.lineTo(0, sz);
                                 ctx.lineTo(-sz * 0.65, 0);
                                 ctx.closePath();
-                                ctx.fillStyle = sp.gold ? "#f5c97a" : "#c084fc";
+                                ctx.fillStyle = sp.gold ? Theme.relicAccent : Theme.aetherAccent;
                                 ctx.globalAlpha = alpha * 0.9;
                                 ctx.fill();
                                 ctx.restore();
